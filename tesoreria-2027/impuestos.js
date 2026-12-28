@@ -12,7 +12,8 @@ T0.baseFac = f => r2(f.total - (f.iva || 0) + (f.retIva || 0) + (f.retIsr || 0) 
 T0.impuestos = ({ facturas, movs, cuentas, docs, tcGeneral, anio }) => {
   const F = Object.fromEntries(facturas.map(f => [f.id, f])), C = Object.fromEntries(cuentas.map(c => [c.id, c]));
   const D = Object.fromEntries(docs.map(d => [d.id, d])), ini = D.inicial || {};
-  const listoISR = ini.cu != null && ini.cu !== '' && !!ini.factor, factor = Number(ini.factor) || 1, grande = factor > 1;
+  const listoISR = ini.cu != null && ini.cu !== '' && !!ini.factor;
+  let factor = Number(ini.factor) || 1;
   let favor = ini.favorIva || 0, retPrev = ini.retIva || 0, acum = 0, retAcum = 0, pagos = 0, cu = ini.cu || 0;
   return Array.from({ length: 12 }, (_, i) => {
     const mes = `${anio}-${String(i + 1).padStart(2, '0')}`, d = D[mes] || {}, enMes = f => f.slice(0, 7) === mes;
@@ -61,7 +62,10 @@ T0.impuestos = ({ facturas, movs, cuentas, docs, tcGeneral, anio }) => {
       if (f.iva == null || !k) { if (!r.fuera.some(x => x.f === f && x.falta)) r.fuera.push({ f, por: k ? 'Falta el desglose de IVA' : 'Falta tipo de cambio', iva: 0, falta: 1 }); continue; }
       const b = r2(T0.baseFac(f) * k); ing += b; r.ingresos.push({ f, base: b });
     }
+    // Coeficiente y factor salen de la última anual presentada: pueden cambiar a medio año.
     if (d.cu != null && d.cu !== '') cu = d.cu;
+    if (d.factor) factor = Number(d.factor);
+    const grande = factor > 1;
     r.intereses = r.intereses || 0; acum = r2(acum + ing + r.intereses + (d.ajIng || 0)); retAcum = r2(retAcum + (d.isrBancos || 0));
     const s = r.isr = { listo: listoISR, mes: r2(ing), ajIng: d.ajIng || 0, acum, cu, factor, grande };
     s.utilidad = r2(acum * cu * factor); s.ptu = r2((ini.ptu || 0) / 8 * Math.max(0, i - 3));

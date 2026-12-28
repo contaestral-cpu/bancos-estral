@@ -219,6 +219,7 @@ function ajustes(){
 const num=(k,l,v,x)=>({k,l,t:'number',v,...x}), fch=(k,l,v,x)=>({k,l,t:'date',v,...x});
 const MON=[['MXN','Pesos'],['USD','Dólares']];
 const fechaMal=f=>f<cfg.inicio?`La fecha no puede ser anterior al ${fe(cfg.inicio)}: ese movimiento ya está en el saldo inicial.`:'';
+const FACT=[['1','Sin factor: hasta 50 millones o excluida (art. 78-E)'],['1.0658','1.0658: más de 50 millones, deducciones de hasta 96.67%'],['2.6162','2.6162: más de 50 millones, deducciones mayores a 96.67%']];
 const FORMS={
  factura(id,ctx){const f=D.facturas.find(x=>x.id===id),t=f?.tipo||ctx.tipo,P=t==='cxp',usada=D.movs.some(m=>m.factura===id);
   return {tit:(f?'Editar ':'Agregar ')+(P?'cuenta por pagar':'cuenta por cobrar'),campos:[
@@ -264,14 +265,14 @@ const FORMS={
    borra:p&&!D.facturas.some(f=>f.proyecto===id)?['proyectos',id]:0,
    async guardar(v){if(v.valor<0||v.kilos<0)return 'Los importes no pueden ser negativos.';await pon('proyectos',id||ctx.nuevo,v)}}},
  fiscal(){const x=D.impuestos.find(d=>d.id==='inicial')||{};return {tit:'Datos fiscales 2027',sub:'Persona moral, régimen general.',campos:[
-   num('cu','Coeficiente de utilidad',x.cu??'',{step:'0.0001',nulo:1}),{k:'factor',l:'Factor 2027 sobre el coeficiente',o:[['','Por definir'],['1','Sin factor: ingresos de hasta 50 millones'],['1.0658','1.0658: más de 50 millones, deducciones de hasta 96.67%'],['2.6162','2.6162: más de 50 millones, deducciones mayores a 96.67%']],v:x.factor||'',a:1},
+   num('cu','Coeficiente de utilidad',x.cu??'',{step:'0.0001',nulo:1}),{k:'factor',l:'Factor 2027 sobre el coeficiente',o:[['','Por definir'],...FACT],v:x.factor||'',a:1},
    num('perdidas','Pérdidas fiscales pendientes, actualizadas',x.perdidas||0),num('ptu','PTU pagada en 2027',x.ptu||0),num('favorIva','IVA a favor al cierre de 2026',x.favorIva||0),num('retIva','IVA retenido en diciembre 2026',x.retIva||0),num('isn','Impuesto estatal sobre nómina, %',x.isn??'',{step:'0.0001',nulo:1})],
-   nota:'Confirma el factor con el decreto publicado en el DOF el 13 de noviembre de 2026. Con factor, las pérdidas se limitan al 50% de la utilidad estimada.',
+   nota:'Usa tu última declaración anual presentada: deducciones autorizadas entre ingresos acumulables. Al presentar la anual 2026, captura el nuevo coeficiente y factor en Datos del mes. Con factor, las pérdidas se limitan al 50% de la utilidad estimada.',
    async guardar(v){if(v.cu!=null&&(v.cu<0||v.cu>1))return 'El coeficiente debe estar entre 0 y 1, por ejemplo 0.0845.';if([v.perdidas,v.ptu,v.favorIva,v.retIva].some(n=>n<0))return 'Los importes no pueden ser negativos.';if(v.isn!=null&&(v.isn<0||v.isn>10))return 'La tasa estatal debe ir en porcentaje, por ejemplo 3.';await pon('impuestos','inicial',v)}}},
  mesimp(id){const x=D.impuestos.find(d=>d.id===id)||{};return {tit:'Datos de '+mesL(id),campos:[
    num('nomBase','Nómina: base del impuesto estatal',x.nomBase||0),num('nomIsr','Nómina: ISR retenido a enterar',x.nomIsr||0),num('nomImss','Cuotas IMSS',x.nomImss||0),num('nomInfonavit','Infonavit y retiro (bimestral)',x.nomInfonavit||0),
    num('isrBancos','ISR retenido por bancos',x.isrBancos||0),num('ajIng','Ajuste a ingresos (+ o -)',x.ajIng||0),num('ajCausado','Ajuste al IVA cobrado (+ o -)',x.ajCausado||0),num('ajAcred','Ajuste al IVA acreditable (+ o -)',x.ajAcred||0),
-   num('cu','Nuevo coeficiente desde este mes',x.cu??'',{step:'0.0001',nulo:1}),num('isrDecl','ISR realmente declarado',x.isrDecl??'',{nulo:1})],
+   num('cu','Nuevo coeficiente desde este mes',x.cu??'',{step:'0.0001',nulo:1}),{k:'factor',l:'Nuevo factor desde este mes',o:[['','Sin cambio'],...FACT],v:x.factor||'',a:1},num('isrDecl','ISR realmente declarado',x.isrDecl??'',{nulo:1})],
    nota:'Al presentar la declaración, anota el ISR declarado: se restará en los meses siguientes. Deja vacío lo que no aplique.',
    async guardar(v){if(['nomBase','nomIsr','nomImss','nomInfonavit','isrBancos','isrDecl'].some(k=>v[k]<0))return 'Solo los ajustes pueden ser negativos.';if(v.cu!=null&&(v.cu<0||v.cu>1))return 'El coeficiente debe estar entre 0 y 1.';await pon('impuestos',id,v)}}},
  pagoimp(id,ctx){const [mes,k]=id.split('|'),r=I.find(x=>x.mes===mes);return {tit:'Pagar '+CUAL[k][0],sub:`${mesL(mes)}, vence el ${fe(r.vence)}`,campos:[{k:'cuenta',l:'Sale de',o:[['','Elegir'],...D.cuentas.filter(c=>c.moneda==='MXN').map(c=>[c.id,c.nombre])],v:'',req:1,a:1},num('monto','Importe',r.pend[k],{req:1}),fch('fecha','Fecha',defF(),{req:1}),{k:'ref',l:'Línea de captura o referencia',v:'',a:1}],

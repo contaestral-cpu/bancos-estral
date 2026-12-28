@@ -17,6 +17,9 @@ a.equal(b.iva.causado,2960);a.equal(b.iva.retPrev,1066.67);a.equal(b.iva.neto,-3
 a.equal(b.isr.acum,1018000);a.equal(b.isr.cargo,540);a.equal(R[2].isr.cargo,0);
 // empresa grande: factor y tope de pérdidas
 R=T.impuestos({...base,facturas,movs,docs:[{id:'inicial',cu:.1,factor:'2.6162',perdidas:1e6}]});a.equal(R[0].isr.utilidad,261620);a.equal(R[0].isr.perdidas,130810);a.equal(R[0].isr.cargo,39243);
+// nueva anual en marzo: cambian coeficiente y factor
+R=T.impuestos({...base,facturas,movs:[],docs:[{id:'inicial',cu:.1,factor:'2.6162',perdidas:1e6},{id:'2027-03',cu:.2,factor:'1.0658'}]});
+a.equal(R[1].isr.factor,2.6162);a.equal(R[2].isr.factor,1.0658);a.equal(R[2].isr.utilidad,216996.88);a.equal(R[2].isr.perdidas,108498.44);a.equal(R[11].isr.factor,1.0658);
 // lo declarado manda en los meses siguientes; coeficiente nuevo en marzo; PTU desde mayo en octavos
 R=T.impuestos({...base,facturas,movs:[],docs:[{id:'inicial',cu:.1,factor:'1',ptu:8000},{id:'2027-01',isrDecl:25000},{id:'2027-03',cu:.2}]});
 a.equal(R[1].isr.pagos,25000);a.equal(R[1].isr.cargo,5540);a.equal(R[2].isr.cargo,30540);a.equal(R[3].isr.ptu,0);a.equal(R[4].isr.ptu,1000);a.equal(R[11].isr.ptu,8000);
