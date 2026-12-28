@@ -104,7 +104,12 @@ T.cfdi = (xml, cfg, tipoVista) => {
   }
   const otro = tipo === 'cxp' ? em : re, metodo = a(c, 'MetodoPago') || 'PUE';
   const dias = metodo === 'PUE' ? 0 : tipo === 'cxp' ? cfg.diasProv : cfg.diasCli;
-  return { f: { id: 'cfdi-' + uuid, tipo, uuid, folio: a(c, 'Serie') + a(c, 'Folio') || uuid.slice(-8).toUpperCase(), tercero: a(otro, 'Nombre') || a(otro, 'Rfc'), rfc: a(otro, 'Rfc'),
+  // Impuestos del comprobante completo: el nodo hijo directo, no los de cada concepto.
+  const imp = [...c.children].find(e => e.localName === 'Impuestos'), n2 = (e, k) => Number(a(e, k)) || 0;
+  const suma = (nodo, clave) => T.r2([...(imp ? imp.getElementsByTagNameNS('*', nodo) : [])].filter(e => a(e, 'Impuesto') === clave).reduce((s, e) => s + n2(e, 'Importe'), 0));
+  const iva = suma('Traslado', '002'), retIva = suma('Retencion', '002'), retIsr = suma('Retencion', '001');
+  const otros = T.r2(total - (n2(c, 'SubTotal') - n2(c, 'Descuento')) - iva + retIva + retIsr);
+  return { f: { id: 'cfdi-' + uuid, iva, retIva, retIsr, otros, tc: moneda === 'USD' ? n2(c, 'TipoCambio') : 0, ded: 'si', tipo, uuid, folio: a(c, 'Serie') + a(c, 'Folio') || uuid.slice(-8).toUpperCase(), tercero: a(otro, 'Nombre') || a(otro, 'Rfc'), rfc: a(otro, 'Rfc'),
     fecha, vence: T.masDias(fecha, dias), programada: '', moneda, total: T.r2(total), previo: 0, metodo, proyecto: '', concepto: a(q('Concepto'), 'Descripcion').slice(0, 200) } };
 };
 T.duplicada = (f, fs) => fs.find(x => x.id !== f.id && f.folio && x.tipo === f.tipo && x.folio.toLowerCase() === f.folio.toLowerCase() &&

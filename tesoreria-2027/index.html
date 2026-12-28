@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es-MX"><head><meta charset="utf-8">
 <title>Tesorería Estral 2027</title>
-<meta name="claude:search" content="Sistema de tesorería 2027: saldos de bancos, cuentas por pagar, cuentas por cobrar, proyectos y flujo de efectivo a 13 semanas. Se capturan o importan facturas CFDI en XML, se registran pagos y cobros parciales y se concilian movimientos. Página azul y naranja con gráfica de saldo proyectado. También: control de bancos, CxP, CxC, cash flow.">
+<meta name="claude:search" content="Sistema de tesorería 2027: saldos de bancos, cuentas por pagar, cuentas por cobrar, proyectos, impuestos mensuales y flujo de efectivo a 13 semanas. Se capturan o importan facturas CFDI en XML, se registran pagos y cobros parciales y se concilian movimientos. Página azul y naranja con gráfica de saldo proyectado. También: control de bancos, CxP, CxC, cash flow.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..800&display=swap">
 <style>
@@ -71,11 +71,12 @@ summary{cursor:pointer;padding:10px 0}details{border-bottom:1px solid var(--line
  <div class="barra" style="margin-top:24px"><input id="buscar" type="search" aria-label="Buscar" placeholder="Buscar folio o nombre"><select id="festado" aria-label="Estado"><option value="abiertas">Con saldo</option><option value="vencida">Vencidas</option><option value="rep">Falta complemento de pago</option><option value="liquidada">Liquidadas</option><option value="">Todas</option></select><label style="font-weight:400">Desde <input type="date" id="desde" style="width:auto"></label><label style="font-weight:400">Hasta <input type="date" id="hasta" style="width:auto"></label><button data-a="csvf" class="dl" hidden>Descargar lista</button></div>
  <div id="lista"></div></section>
 <section data-v="proyectos" hidden><div class="barra"><h2>Proyectos</h2><button class="p" data-a="form" data-f="proyecto">Nuevo proyecto</button></div><p class="nota">Para registrar un anticipo, captura su factura en Por cobrar, elige el proyecto y registra el cobro. Así entra también al banco.</p><div id="proys"></div></section>
+<section data-v="impuestos" hidden><div class="barra"><h2>Impuestos</h2><select id="imes" aria-label="Mes"></select><button data-a="csvi" class="dl" hidden>Papel de trabajo</button><button data-a="form" data-f="fiscal">Datos fiscales</button><button class="p" id="bmes" data-a="form" data-f="mesimp">Datos del mes</button></div><div id="imp"></div></section>
 <section data-v="ajustes" hidden><div class="barra"><h2>Ajustes</h2><button data-a="form" data-f="cuenta">Agregar cuenta</button><button class="p" data-a="form" data-f="config">Datos generales</button></div><div id="aj"></div>
  <div class="dl" hidden><h3>Respaldo</h3><p class="nota">Descarga una copia cada mes y guárdala en tu carpeta de cierre.</p><button data-a="csvm">Movimientos (Excel)</button> <button data-a="json">Copia completa</button></div></section>
 </main>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
-<script src="logica.js"></script>
+<script src="logica.js"></script><script src="impuestos.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -83,12 +84,12 @@ const fm={MXN:new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}),U
 const $$=(n,m='MXN')=>fm[m].format(n||0);
 const MES='ene feb mar abr may jun jul ago sep oct nov dic'.split(' ');
 const fe=f=>f?+f.slice(8)+' '+MES[+f.slice(5,7)-1]+' '+f.slice(0,4):'';
-const VISTAS=[['resumen','Resumen'],['bancos','Bancos'],['pagar','Por pagar'],['cobrar','Por cobrar'],['proyectos','Proyectos'],['ajustes','Ajustes']];
-const CATS={ingreso:['Intereses','Préstamo recibido','Aportación de socios','Devolución','Otro ingreso'],egreso:['Nómina','Impuestos (SAT)','IMSS e Infonavit','Comisiones bancarias','Renta','Viáticos','Pago de préstamo','Otro egreso']};
+const VISTAS=[['resumen','Resumen'],['bancos','Bancos'],['pagar','Por pagar'],['cobrar','Por cobrar'],['proyectos','Proyectos'],['impuestos','Impuestos'],['ajustes','Ajustes']];
+const CATS={ingreso:['Intereses','Préstamo recibido','Aportación de socios','Devolución','Otro ingreso'],egreso:['Nómina','Impuestos de 2026 u otros','IMSS e Infonavit de 2026','Comisiones bancarias','Renta','Viáticos','Pago de préstamo','Otro egreso']};
 const TIPOS={banco:'Banco',inversion:'Inversión',caja:'Caja',tarjeta:'Tarjeta de crédito'};
 const CFG={inicio:'2027-01-01',tc:0,rfc:'',diasProv:30,diasCli:30};
-const D={cuentas:[],facturas:[],movs:[],proyectos:[]}, listo={}, cache={};
-let lee=false, cfg={...CFG}, db=null, dls=null, fallo='', F=[], cta='', tope=100, abierto=null, pend=[], hoy=T.hoy();
+const D={cuentas:[],facturas:[],movs:[],proyectos:[],impuestos:[]}, listo={}, cache={};
+let lee=false, cfg={...CFG}, db=null, dls=null, fallo='', F=[], I=[], cta='', tope=100, abierto=null, pend=[], hoy=T.hoy();
 const vista=()=>VISTAS.some(v=>v[0]===location.hash.slice(1))?location.hash.slice(1):'resumen';
 const tipoV=()=>vista()==='cobrar'?'cxc':'cxp';
 const cu=id=>D.cuentas.find(c=>c.id===id), fa=id=>F.find(f=>f.id===id), todo=()=>['config',...Object.keys(D)].every(k=>listo[k]);
@@ -100,6 +101,7 @@ function tabla(cab,filas,vacio){return filas.length?`<table class="stack"><thead
 function pinta(){
   hoy=T.hoy(); const v=vista();
   F=T.facturas(D.facturas,D.movs,hoy);
+  I=T.impuestos({facturas:D.facturas,movs:D.movs,cuentas:D.cuentas,docs:D.impuestos,tcGeneral:cfg.tc,anio:cfg.inicio.slice(0,4)});
   for(const s of document.querySelectorAll('section[data-v]'))s.hidden=s.dataset.v!==(v==='pagar'||v==='cobrar'?'facturas':v);
   $('nav').innerHTML=VISTAS.map(x=>`<a href="#${x[0]}"${x[0]===v?' aria-current="page"':''}>${x[1]}</a>`).join('');
   let a='';
@@ -112,30 +114,57 @@ function pinta(){
   }
   $('avisos').innerHTML=a;
   if(!todo()){$('disp').textContent=fallo?'Sin datos':'Cargando…';return}
-  ({resumen,bancos,pagar:facturas,cobrar:facturas,proyectos,ajustes})[v]();
+  ({resumen,bancos,pagar:facturas,cobrar:facturas,proyectos,impuestos,ajustes})[v]();
   if(abierto?.det&&$('dlg').open)detalle(abierto.det);
 }
 function resumen(){
   const sal=D.cuentas.map(c=>[c,T.saldoCuenta(c,D.movs)]);
   const d=T.sumar(sal.filter(x=>x[0].tipo!=='tarjeta').map(x=>[x[1],x[0].moneda]),cfg.tc), tj=T.sumar(sal.filter(x=>x[0].tipo==='tarjeta').map(x=>[-x[1],x[0].moneda]),cfg.tc);
-  const s=t=>T.sumar(F.filter(f=>f.tipo===t&&f.saldo>0).map(f=>[f.saldo,f.moneda]),cfg.tc), p=s('cxp'), c=s('cxc');
+  const FI2=[...F,...impF()],s=t=>T.sumar(FI2.filter(f=>f.tipo===t&&f.saldo>0).map(f=>[f.saldo,f.moneda]),cfg.tc), p=s('cxp'), c=s('cxc');
   $('disp').textContent=$$(d.total);
   const dos=x=>$$(x.total)+(x.faltaTC?' + '+$$(x.USD,'USD'):'');
   $('cifras').innerHTML=[d.USD?['Dólares',$$(d.USD,'USD')+(cfg.tc>0?' a '+cfg.tc:' sin sumar')]:0,['Por cobrar',dos(c)],['Por pagar',dos(p)],['Adeudo en tarjetas',dos(tj)]].filter(Boolean).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('');
-  const base=hoy<cfg.inicio?cfg.inicio:hoy, fl=T.flujo(d.total,F,cfg.tc,base), min=fl.sem.reduce((m,w)=>w.saldo<m.saldo?w:m);
-  const hay=F.some(f=>f.saldo>0);
+  const base=hoy<cfg.inicio?cfg.inicio:hoy, fl=T.flujo(d.total,FI2,cfg.tc,base), min=fl.sem.reduce((m,w)=>w.saldo<m.saldo?w:m);
+  const hay=FI2.some(f=>f.saldo>0);
   $('gtit').innerHTML=hay?`<b>${min.saldo<0?'Faltará dinero':'Punto más bajo'}: ${$$(min.saldo)}</b> en la semana del ${fe(min.ini)}`:'<b>Saldo proyectado a 13 semanas.</b> Agrega facturas para ver cómo se mueve.';
   dibuja(fl.sem,min);
-  const prox=t=>{const x=F.filter(f=>f.tipo===t&&f.saldo>0).sort((a,b)=>a.cuando<b.cuando?-1:1).slice(0,7);
-    return tabla(['Fecha',t==='cxp'?'Proveedor':'Cliente','>Saldo',''],x.map(f=>`<tr><td class="${f.cuando<hoy?'vencida':''}">${fe(f.cuando)}</td><td>${esc(f.tercero)}<small>${esc(f.folio)}</small></td><td class="n">${$$(f.saldo,f.moneda)}</td><td class="n"><button class="lk" data-a="form" data-f="pago" data-id="${esc(f.id)}">${t==='cxp'?'Pagar':'Cobrar'}</button></td></tr>`),t==='cxp'?'No hay pagos pendientes.':'No hay cobros pendientes.')};
+  const prox=t=>{const x=FI2.filter(f=>f.tipo===t&&f.saldo>0).sort((a,b)=>a.cuando<b.cuando?-1:1).slice(0,7);
+    return tabla(['Fecha',t==='cxp'?'Proveedor':'Cliente','>Saldo',''],x.map(f=>`<tr><td class="${f.cuando<hoy?'vencida':''}">${fe(f.cuando)}</td><td>${esc(f.tercero)}<small>${esc(f.folio)}</small></td><td class="n">${$$(f.saldo,f.moneda)}</td><td class="n"><button class="lk" data-a="form" data-f="${f.imp?'pagoimp':'pago'}" data-id="${esc(f.id)}">${t==='cxp'?'Pagar':'Cobrar'}</button></td></tr>`),t==='cxp'?'No hay pagos pendientes.':'No hay cobros pendientes.')};
   $('proxp').innerHTML=prox('cxp');$('proxc').innerHTML=prox('cxc');
   const ab=new Set([...document.querySelectorAll('#semanas details[open]')].map(e=>e.dataset.s));
   $('semanas').innerHTML=fl.sem.map(w=>`<details data-s="${w.ini}"${ab.has(w.ini)?' open':''}><summary><div class="sem"><b>${fe(w.ini)}</b><span>${$$(w.entra)}</span><span>${$$(w.sale)}</span><span class="${w.saldo<0?'vencida':''}">${$$(w.saldo)}</span></div></summary>${w.items.map(i=>`<div class="sem nota"><span style="text-align:left;grid-column:span 3">${i.f.tipo==='cxc'?'Cobro':'Pago'}: ${esc(i.f.tercero)} ${esc(i.f.folio)}</span><span>${$$(i.v)}</span></div>`).join('')||'<p class="nota">Sin vencimientos esta semana.</p>'}</details>`).join('');
   const o=[],q=fl.fuera; if(q.cobroVencido.length){const t=T.sumar(q.cobroVencido.map(f=>[f.saldo,f.moneda]),cfg.tc);o.push(`No se cuentan ${dos(t)} de cobros vencidos: ponles nueva fecha programada para incluirlos.`)}
   if(q.sinTC.length||d.faltaTC)o.push('Los importes en dólares no se suman porque falta el tipo de cambio en Ajustes.');
   if(q.despues)o.push(`${q.despues} ${q.despues>1?"facturas vencen":"factura vence"} después de estas 13 semanas.`);
+  if(I.some(r=>r.total.sat+r.total.isn+r.total.seg>0))o.push('Los impuestos son los calculados con lo registrado hasta hoy.');
   o.push('Los pagos vencidos se ponen en la primera semana. El adeudo en tarjetas no está restado.');
   $('nflujo').innerHTML=`<p class="nota">${o.map(esc).join(' ')}</p>`;
+}
+const mesL=m=>['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+m.slice(5)-1]+' '+m.slice(0,4);
+const CUAL={sat:['SAT','Impuestos (SAT)'],isn:['Impuesto estatal sobre nómina','Impuesto estatal sobre nómina'],seg:['IMSS e Infonavit','IMSS e Infonavit']};
+const impF=()=>I.flatMap(r=>Object.keys(CUAL).filter(k=>r.pend[k]>0).map(k=>({id:r.mes+'|'+k,imp:1,tipo:'cxp',tercero:CUAL[k][0],folio:'Impuestos de '+mesL(r.mes),moneda:'MXN',saldo:r.pend[k],vence:r.vence,cuando:r.vence})));
+let imes='';
+function impuestos(){
+  if(!I.some(r=>r.mes===imes)){const m=hoy.slice(0,7);imes=I.some(r=>r.mes===m)?m:I[0].mes}
+  const r=I.find(x=>x.mes===imes),v=r.iva,s=r.isr;
+  $('imes').innerHTML=I.map(x=>`<option value="${x.mes}"${x.mes===imes?' selected':''}>${mesL(x.mes)}</option>`).join('');$('bmes').dataset.id=imes;
+  const op=(l)=>`<table><tbody>${l.filter(Boolean).map(([t,n,b])=>`<tr><td>${b?`<b>${t}</b>`:t}</td><td class="n">${b?'<b>':''}${typeof n==='number'?$$(n):esc(n)}${b?'</b>':''}</td></tr>`).join('')}</tbody></table>`;
+  const quien=x=>x.f?esc(x.f.tercero)+' '+esc(x.f.folio):esc(x.m.categoria+(x.m.concepto?': '+x.m.concepto:''));
+  const det=(t,l,g)=>`<details><summary>${t} (${l.length})</summary>${l.map(x=>`<div class="sem nota"><span style="text-align:left;grid-column:span 3">${x.m?fe(x.m.fecha)+', ':''}${quien(x)}${x.por?'. '+esc(x.por):''}</span><span>${$$(g(x))}</span></div>`).join('')||'<p class="nota">Nada en este mes.</p>'}</details>`;
+  const av=[],faltan=r.fuera.filter(x=>x.falta).length;
+  if(!s.listo)av.push('El ISR no está calculado: captura en Datos fiscales el coeficiente de utilidad y el factor 2027.');
+  if(faltan)av.push(`Cálculo incompleto: ${faltan} ${faltan>1?'operaciones no tienen':'operación no tiene'} desglose de IVA o tipo de cambio. Ábrelas en "No considerado" y edita la factura o vuelve a importar su XML.`);
+  const rep=T.r2(r.fuera.filter(x=>x.por==='Falta complemento de pago').reduce((a,x)=>a+x.iva,0));if(rep)av.push(`${$$(rep)} de IVA pagado aún no se acredita porque falta el complemento de pago.`);
+  if(r.efectivo.length)av.push(`${r.efectivo.length} ${r.efectivo.length>1?'pagos':'pago'} de más de $2,000 desde caja: revisa si es deducible, porque se pagó en efectivo.`);
+  if(r.notas)av.push(`Hay ${$$(r.notas)} en notas de crédito a clientes que no se restaron del ISR. Si aplican un anticipo ya facturado, réstalas en el ajuste a ingresos.`);
+  if(r.nom.sinTasa)av.push('Falta la tasa del impuesto estatal sobre nómina en Datos fiscales.');
+  $('imp').innerHTML=`<div class="tot">${Object.keys(CUAL).map(k=>`<div>${CUAL[k][0]}<b>${$$(r.total[k])}</b>${r.pend[k]>0?`<button class="lk" data-a="form" data-f="pagoimp" data-id="${r.mes}|${k}">Registrar pago</button>`:r.total[k]>0?'Pagado':''}</div>`).join('')}<div>Fecha límite<b>${fe(r.vence)}</b></div></div>${av.map(x=>`<p class="aviso">${esc(x)}</p>`).join('')}
+  <div class="cols"><div><h3>IVA del mes</h3>${op([['IVA cobrado a clientes',v.causado],v.ajC&&['Ajuste al IVA cobrado',v.ajC],['Menos IVA que te retuvieron',-v.retCli],['Menos IVA pagado acreditable',-v.acred],['Menos IVA retenido del mes anterior',-v.retPrev],v.ajA&&['Ajuste al acreditable',-v.ajA],['Menos saldo a favor usado',-v.usado],['IVA a cargo',v.cargo,1],['Saldo a favor que queda',v.favorFin]])}</div>
+  <div><h3>ISR provisional</h3>${s.listo?op([['Ingresos facturados del mes',s.mes],r.intereses&&['Intereses cobrados',r.intereses],s.ajIng&&['Ajuste a ingresos',s.ajIng],['Ingresos acumulados',s.acum],['Coeficiente de utilidad',s.cu+(s.factor>1?' × '+s.factor:'')],['Utilidad estimada',s.utilidad],s.ptu&&['Menos PTU pagada',-s.ptu],s.perdidas&&['Menos pérdidas fiscales',-s.perdidas],['ISR al 30%',s.impuesto],['Menos pagos anteriores',-s.pagos],['Menos ISR retenido',-s.ret],s.declarado!=null&&['Calculado',s.calculado],[s.declarado!=null?'ISR declarado':'ISR a cargo',s.cargo,1]]):'<p class="nota">Pendiente de datos.</p>'}</div>
+  <div><h3>Retenciones por enterar</h3>${op([['ISR retenido a proveedores',r.ret.isr],['IVA retenido a proveedores',r.ret.iva],['ISR de sueldos',r.nom.isr]])}</div>
+  <div><h3>Nómina</h3>${op([['Base del impuesto estatal',r.d.nomBase||0],['Impuesto estatal',r.nom.isn],['Cuotas IMSS',r.d.nomImss||0],['Infonavit y retiro',r.d.nomInfonavit||0]])}</div></div>
+  <h3>Detalle por operación</h3>${det('IVA cobrado',r.causado,x=>x.iva)}${det('IVA acreditable',r.acred,x=>x.iva)}${det('Ingresos facturados',r.ingresos,x=>x.base)}${det('Retenciones a proveedores',r.reten,x=>T.r2(x.iva+x.isr))}${det('No considerado',r.fuera,x=>x.iva)}
+  <p class="nota">Es un papel de trabajo, no la declaración. Compáralo con lo que precarga el SAT. No cubre actividades exentas, inventario acumulable ni recargos, y la fecha límite no considera días festivos ni plazos adicionales.</p>`;
 }
 let ult;
 function dibuja(sem,min){ if(sem)ult=[sem,min]; if(!ult)return; [sem,min]=ult;
@@ -149,6 +178,7 @@ const ro=new ResizeObserver(()=>dibuja());ro.observe($('graf'));
 
 const QUE={pago:'Pago',cobro:'Cobro',ingreso:'Ingreso',egreso:'Egreso',traspaso:'Traspaso',nota:'Nota de crédito'};
 function desc(m,id){const f=m.factura&&fa(m.factura);
+  if(m.imp)return CUAL[m.cual][0]+', '+mesL(m.imp);
   if(m.tipo==='traspaso')return m.cuenta===id?'Traspaso a '+(cu(m.destino)?.nombre||'?'):'Traspaso desde '+(cu(m.cuenta)?.nombre||'?');
   return f?`${QUE[m.tipo]}: ${f.tercero} ${f.folio}`:`${m.categoria||QUE[m.tipo]}${m.concepto?': '+m.concepto:''}`}
 function bancos(){
@@ -194,13 +224,15 @@ const FORMS={
   return {tit:(f?'Editar ':'Agregar ')+(P?'cuenta por pagar':'cuenta por cobrar'),campos:[
    {k:'tercero',l:P?'Proveedor':'Cliente',v:f?.tercero,req:1,a:1,lista:[...new Set(D.facturas.filter(x=>x.tipo===t).map(x=>x.tercero))]},
    {k:'folio',l:P?'Folio (opcional)':'Folio',v:f?.folio,req:!P},{k:'metodo',l:'Método de pago',o:[['PUE','PUE, una sola exhibición'],['PPD','PPD, parcialidades o diferido'],['','Sin CFDI']],v:f?.metodo??'PPD'},
-   num('total','Total con IVA y retenciones',f?.total,{req:1}),{k:'moneda',l:'Moneda',o:MON,v:f?.moneda||'MXN',off:usada},
+   num('total','Total de la factura',f?.total,{req:1}),{k:'moneda',l:'Moneda',o:MON,v:f?.moneda||'MXN',off:usada},
+   num('iva','IVA (0 si no lleva)',f?(f.iva??''):'',{req:1}),num('retIva','IVA retenido',f?.retIva||0),num('retIsr','ISR retenido',f?.retIsr||0),...(P?[{k:'ded',l:'¿Es deducible?',o:[['si','Sí'],['no','No']],v:f?.ded||'si'}]:[]),num('tc','Tipo de cambio de la factura',f?.tc||cfg.tc||0,{step:'0.0001'}),
    fch('fecha','Fecha de factura',f?.fecha||T.hoy(),{req:1}),fch('vence','Vencimiento',f?.vence||T.masDias(T.hoy(),P?cfg.diasProv:cfg.diasCli),{req:1}),
    fch('programada',P?'Fecha programada de pago':'Fecha esperada de cobro',f?.programada),num('previo',`${P?'Pagado':'Cobrado'} antes del ${fe(cfg.inicio)}`,f?.previo||0),
    ...(P?[]:[{k:'proyecto',l:'Proyecto',o:[['','Ninguno'],...D.proyectos.map(p=>[p.id,p.nombre])],v:f?.proyecto||''}]),{k:'concepto',l:'Concepto',v:f?.concepto,a:P},
    ...(f?[]:[{k:'rep',l:'Repetir',o:[['','No'],['7','Cada semana'],['14','Cada 2 semanas'],['m','Cada mes']],v:''},num('veces','Total de veces',1,{step:1})])],
+   mira(q){q('tc').closest('label').hidden=q('moneda').value!=='USD'},
    async guardar(v){
-    if(v.total<=0)return 'El total debe ser mayor a cero.'; if(v.previo<0||v.previo>v.total)return 'Lo pagado antes no puede ser negativo ni mayor al total.';
+    if(v.total<=0)return 'El total debe ser mayor a cero.';if(v.iva<0||v.retIva<0||v.retIsr<0)return 'Los impuestos no pueden ser negativos.';if(v.iva>(v.total-v.iva+v.retIva+v.retIsr)*.16+1)return 'El IVA es mayor al 16% de la factura. Revísalo.';if(v.retIva>v.iva)return 'El IVA retenido no puede ser mayor al IVA.'; if(v.previo<0||v.previo>v.total)return 'Lo pagado antes no puede ser negativo ni mayor al total.';
     if(v.vence<v.fecha)return 'El vencimiento es anterior a la factura.';
     const ap=id?(fa(id)?.aplicado||0):0; if(T.r2(v.total-v.previo)<ap)return `Ya tiene ${$$(ap,v.moneda)} aplicados; el saldo no puede quedar negativo.`;
     const n=v.rep?v.veces:1; if(!Number.isInteger(n)||n<1||n>60)return 'Las repeticiones deben ser entre 1 y 60.';
@@ -211,16 +243,16 @@ const FORMS={
  pago(id,ctx){const f=fa(id),P=f.tipo==='cxp';
   return {tit:(P?'Pagar a ':'Cobrar a ')+f.tercero,sub:`Factura ${f.folio||'sin folio'}, saldo ${$$(f.saldo,f.moneda)}`,campos:[
    {k:'cuenta',l:P?'Sale de':'Entra a',o:[['','Elegir'],...opC(),['nota','Nota de crédito (sin banco)']],v:'',req:1,a:1},
-   num('aplicado',`Importe que abona (${f.moneda})`,f.saldo,{req:1}),num('monto','Importe en el banco',f.saldo,{req:1}),
+   num('aplicado',`Importe que abona (${f.moneda})`,f.saldo,{req:1}),num('monto','Importe en el banco',f.saldo,{req:1}),num('tc','Tipo de cambio del día (para impuestos)',cfg.tc||0,{step:'0.0001'}),
    fch('fecha','Fecha',defF(),{req:1}),{k:'ref',l:'Referencia',v:''}],
-   mira(q,ev){const c=cu(q('cuenta').value),dif=c&&c.moneda!==f.moneda;q('monto').closest('label').hidden=!dif;if(!dif)q('monto').value=q('aplicado').value;else if(['','cuenta','aplicado'].includes(ev)){const a=+q('aplicado').value;q('monto').value=cfg.tc>0?T.r2(c.moneda==='MXN'?a*cfg.tc:a/cfg.tc):''}},
+   mira(q,ev){const c=cu(q('cuenta').value),dif=c&&c.moneda!==f.moneda;q('tc').closest('label').hidden=!(f.moneda==='USD'&&c?.moneda==='USD');q('monto').closest('label').hidden=!dif;if(!dif)q('monto').value=q('aplicado').value;else if(['','cuenta','aplicado'].includes(ev)){const a=+q('aplicado').value;q('monto').value=cfg.tc>0?T.r2(c.moneda==='MXN'?a*cfg.tc:a/cfg.tc):''}},
    async guardar(v){const nota=v.cuenta==='nota',s=fa(id)?.saldo||0;
     if(!(v.aplicado>0)||!(v.monto>0))return 'El importe debe ser mayor a cero.';if(v.aplicado>s)return `El importe es mayor al saldo de ${$$(s,f.moneda)}.`;
     const e=fechaMal(v.fecha);if(e)return e;
-    await pon('movs',ctx.nuevo,{tipo:nota?'nota':P?'pago':'cobro',cuenta:nota?'':v.cuenta,factura:id,aplicado:v.aplicado,monto:nota?0:v.monto,fecha:v.fecha,ref:v.ref,conc:{},creado:Date.now()})}}},
+    await pon('movs',ctx.nuevo,{tipo:nota?'nota':P?'pago':'cobro',cuenta:nota?'':v.cuenta,factura:id,aplicado:v.aplicado,monto:nota?0:v.monto,tc:f.moneda==='USD'&&cu(v.cuenta)?.moneda==='USD'?v.tc:0,fecha:v.fecha,ref:v.ref,conc:{},creado:Date.now()})}}},
  mov(id,ctx){return {tit:'Otro ingreso o egreso',sub:'Para lo que no viene de una factura: nómina, impuestos, comisiones, intereses.',campos:[
-   {k:'categoria',l:'Categoría',o:[['','Elegir'],...CATS.egreso.map(c=>['egreso|'+c,'Sale: '+c]),...CATS.ingreso.map(c=>['ingreso|'+c,'Entra: '+c])],v:'',req:1,a:1},{k:'cuenta',l:'Cuenta',o:opC(),v:cta,req:1},num('monto','Importe en la moneda de la cuenta','',{req:1}),fch('fecha','Fecha',defF(),{req:1}),{k:'ref',l:'Referencia',v:''},{k:'concepto',l:'Concepto',v:'',a:1}],
-   async guardar(v){if(!(v.monto>0))return 'El importe debe ser mayor a cero.';const e=fechaMal(v.fecha);if(e)return e;const [tipo,categoria]=v.categoria.split('|');await pon('movs',ctx.nuevo,{...v,tipo,categoria,conc:{},creado:Date.now()})}}},
+   {k:'categoria',l:'Categoría',o:[['','Elegir'],...CATS.egreso.map(c=>['egreso|'+c,'Sale: '+c]),...CATS.ingreso.map(c=>['ingreso|'+c,'Entra: '+c])],v:'',req:1,a:1},{k:'cuenta',l:'Cuenta',o:opC(),v:cta,req:1},num('monto','Importe en la moneda de la cuenta','',{req:1}),num('iva','IVA incluido, si tienes CFDI',0),fch('fecha','Fecha',defF(),{req:1}),{k:'ref',l:'Referencia',v:''},{k:'concepto',l:'Concepto',v:'',a:1}],
+   async guardar(v){if(!(v.monto>0))return 'El importe debe ser mayor a cero.';if(v.iva<0||v.iva>T.r2(v.monto*16/116+.05))return 'El IVA incluido no puede pasar del 16%.';const e=fechaMal(v.fecha);if(e)return e;const [tipo,categoria]=v.categoria.split('|');await pon('movs',ctx.nuevo,{...v,tipo,categoria,conc:{},creado:Date.now()})}}},
  traspaso(id,ctx){return {tit:'Traspaso entre cuentas',sub:'Úsalo también para pagar la tarjeta de crédito o reponer la caja chica.',campos:[
    {k:'cuenta',l:'Sale de',o:opC(),v:cta,req:1},{k:'destino',l:'Entra a',o:[['','Elegir'],...opC()],v:'',req:1},num('monto','Importe que sale','',{req:1}),num('montoDestino','Importe que entra','',{req:1}),fch('fecha','Fecha',defF(),{req:1}),{k:'ref',l:'Referencia',v:''}],
    mira(q){const a=cu(q('cuenta').value),b=cu(q('destino').value),dif=a&&b&&a.moneda!==b.moneda;q('montoDestino').closest('label').hidden=!dif;if(!dif)q('montoDestino').value=q('monto').value},
@@ -231,6 +263,19 @@ const FORMS={
  proyecto(id,ctx){const p=D.proyectos.find(x=>x.id===id);return {tit:p?'Editar proyecto':'Nuevo proyecto',campos:[{k:'nombre',l:'Proyecto',v:p?.nombre,req:1},{k:'cliente',l:'Cliente',v:p?.cliente,req:1},fch('fecha','Fecha',p?.fecha||T.hoy(),{req:1}),fch('entrega','Entrega estimada',p?.entrega),{k:'tipoFolio',l:'Tipo de folio',o:[['','Ninguno'],['OES','OES'],['OSM','OSM'],['OHD','OHD']],v:p?.tipoFolio||''},{k:'folioCEM',l:'Folio CEM',v:p?.folioCEM},{k:'pedido',l:'Pedido de planta',v:p?.pedido},num('kilos','Kilos vendidos',p?.kilos||0),num('valor','Valor total con IVA',p?.valor||0),{k:'moneda',l:'Moneda',o:MON,v:p?.moneda||'MXN'}],
    borra:p&&!D.facturas.some(f=>f.proyecto===id)?['proyectos',id]:0,
    async guardar(v){if(v.valor<0||v.kilos<0)return 'Los importes no pueden ser negativos.';await pon('proyectos',id||ctx.nuevo,v)}}},
+ fiscal(){const x=D.impuestos.find(d=>d.id==='inicial')||{};return {tit:'Datos fiscales 2027',sub:'Persona moral, régimen general.',campos:[
+   num('cu','Coeficiente de utilidad',x.cu??'',{step:'0.0001',nulo:1}),{k:'factor',l:'Factor 2027 sobre el coeficiente',o:[['','Por definir'],['1','Sin factor: ingresos de hasta 50 millones'],['1.0658','1.0658: más de 50 millones, deducciones de hasta 96.67%'],['2.6162','2.6162: más de 50 millones, deducciones mayores a 96.67%']],v:x.factor||'',a:1},
+   num('perdidas','Pérdidas fiscales pendientes, actualizadas',x.perdidas||0),num('ptu','PTU pagada en 2027',x.ptu||0),num('favorIva','IVA a favor al cierre de 2026',x.favorIva||0),num('retIva','IVA retenido en diciembre 2026',x.retIva||0),num('isn','Impuesto estatal sobre nómina, %',x.isn??'',{step:'0.0001',nulo:1})],
+   nota:'Confirma el factor con el decreto publicado en el DOF el 13 de noviembre de 2026. Con factor, las pérdidas se limitan al 50% de la utilidad estimada.',
+   async guardar(v){if(v.cu!=null&&(v.cu<0||v.cu>1))return 'El coeficiente debe estar entre 0 y 1, por ejemplo 0.0845.';if([v.perdidas,v.ptu,v.favorIva,v.retIva].some(n=>n<0))return 'Los importes no pueden ser negativos.';if(v.isn!=null&&(v.isn<0||v.isn>10))return 'La tasa estatal debe ir en porcentaje, por ejemplo 3.';await pon('impuestos','inicial',v)}}},
+ mesimp(id){const x=D.impuestos.find(d=>d.id===id)||{};return {tit:'Datos de '+mesL(id),campos:[
+   num('nomBase','Nómina: base del impuesto estatal',x.nomBase||0),num('nomIsr','Nómina: ISR retenido a enterar',x.nomIsr||0),num('nomImss','Cuotas IMSS',x.nomImss||0),num('nomInfonavit','Infonavit y retiro (bimestral)',x.nomInfonavit||0),
+   num('isrBancos','ISR retenido por bancos',x.isrBancos||0),num('ajIng','Ajuste a ingresos (+ o -)',x.ajIng||0),num('ajCausado','Ajuste al IVA cobrado (+ o -)',x.ajCausado||0),num('ajAcred','Ajuste al IVA acreditable (+ o -)',x.ajAcred||0),
+   num('cu','Nuevo coeficiente desde este mes',x.cu??'',{step:'0.0001',nulo:1}),num('isrDecl','ISR realmente declarado',x.isrDecl??'',{nulo:1})],
+   nota:'Al presentar la declaración, anota el ISR declarado: se restará en los meses siguientes. Deja vacío lo que no aplique.',
+   async guardar(v){if(['nomBase','nomIsr','nomImss','nomInfonavit','isrBancos','isrDecl'].some(k=>v[k]<0))return 'Solo los ajustes pueden ser negativos.';if(v.cu!=null&&(v.cu<0||v.cu>1))return 'El coeficiente debe estar entre 0 y 1.';await pon('impuestos',id,v)}}},
+ pagoimp(id,ctx){const [mes,k]=id.split('|'),r=I.find(x=>x.mes===mes);return {tit:'Pagar '+CUAL[k][0],sub:`${mesL(mes)}, vence el ${fe(r.vence)}`,campos:[{k:'cuenta',l:'Sale de',o:[['','Elegir'],...D.cuentas.filter(c=>c.moneda==='MXN').map(c=>[c.id,c.nombre])],v:'',req:1,a:1},num('monto','Importe',r.pend[k],{req:1}),fch('fecha','Fecha',defF(),{req:1}),{k:'ref',l:'Línea de captura o referencia',v:'',a:1}],
+   async guardar(v){if(!(v.monto>0))return 'El importe debe ser mayor a cero.';const e=fechaMal(v.fecha);if(e)return e;await pon('movs',ctx.nuevo,{...v,tipo:'egreso',categoria:CUAL[k][1],concepto:mesL(mes),imp:mes,cual:k,conc:{},creado:Date.now()})}}},
  config(){return {tit:'Datos generales',campos:[fch('inicio','Inicio de operaciones',cfg.inicio,{req:1}),num('tc','Pesos por dólar',cfg.tc||'',{step:'0.0001'}),{k:'rfc',l:'RFC de la empresa',v:cfg.rfc,a:1},num('diasProv','Días de crédito, proveedores',cfg.diasProv,{step:1}),num('diasCli','Días de crédito, clientes',cfg.diasCli,{step:1})],nota:'Con el RFC, los XML se separan solos entre por pagar y por cobrar.',
    async guardar(v){if(v.tc<0||v.diasProv<0||v.diasCli<0)return 'Los valores no pueden ser negativos.';v.rfc=v.rfc.trim().toUpperCase();if(v.rfc&&!/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(v.rfc))return 'El RFC no tiene un formato válido.';if(D.movs.some(m=>m.fecha<v.inicio))return 'Ya hay movimientos anteriores a esa fecha.';await espera(db.doc('config/main').set(v))}}}
 };
@@ -244,7 +289,7 @@ function abre(nom,id,ctx,vals){
   $('dlg').innerHTML=`<form id="frm"><h2>${esc(d.tit)}</h2>${d.sub?`<p class="nota">${esc(d.sub)}</p>`:''}<div class="g">${d.campos.map(c=>{const v=vals?.[c.k]??c.v??'',at=`id="f-${c.k}" name="${c.k}"${c.req?' required':''}${c.off?' disabled':''}`;return `<label class="${c.a?'a':''}">${esc(c.l)}${c.o?`<select ${at}>${c.o.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`:`<input ${at} type="${c.t||'text'}" value="${esc(v)}"${c.t==='number'?` step="${c.step||'0.01'}" inputmode="decimal"`:' autocomplete="off"'}${c.lista?' list="dl"':''}>${c.lista?`<datalist id="dl">${c.lista.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:''}`}</label>`}).join('')}</div>${d.nota?`<p class="nota">${esc(d.nota)}</p>`:''}<p class="err" role="alert"></p><div class="pie">${d.borra?`<button type="button" class="lk" style="margin-right:auto" data-a="borra" data-c="${d.borra[0]}" data-id="${esc(d.borra[1])}">Eliminar</button>`:''}<button type="button" data-a="cierra">Cancelar</button><button class="or">Guardar</button></div></form>`;
   const fr=$('frm'),q=k=>fr.elements[k],b=fr.querySelector('.or'),er=fr.querySelector('.err');
   d.mira?.(q,vals?'monto':'');fr.oninput=e=>{d.mira?.(q,e.target.name);foto()};
-  fr.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;const v={};for(const c of d.campos){const x=q(c.k).value;v[c.k]=c.t==='number'?(c.step==='0.0001'?+x:T.r2(x||0)):x.trim()}
+  fr.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;const v={};for(const c of d.campos){const x=q(c.k).value;v[c.k]=c.t==='number'?(c.nulo&&x===''?null:c.step==='0.0001'?+x:T.r2(x||0)):x.trim()}
     b.disabled=true;b.textContent='Guardando…';er.textContent='';let m;try{m=await d.guardar(v)}catch(x){m=msgE(x)}
     b.disabled=false;b.textContent='Guardar';if(!fr.isConnected)return m&&toast(m);if(m)er.textContent=m;else{cierra();toast('Guardado')}};
   if(!$('dlg').open)$('dlg').showModal();foto();
@@ -261,7 +306,8 @@ async function leeXML(files){
   if(!todo())return toast('Espera a que terminen de cargar los datos.');
   const tipo=tipoV();toast('Leyendo archivos…');const xs=[],mal=[];
   for(const f of files)try{if(/\.zip$/i.test(f.name)){const z=await (await zip()).loadAsync(f);for(const e of Object.values(z.files))if(!e.dir&&/\.xml$/i.test(e.name)&&!/__MACOSX/.test(e.name))xs.push([e.name.split('/').pop(),await e.async('string')])}else xs.push([f.name,await f.text()])}catch{mal.push([f.name,'No se pudo abrir'])}
-  pend=[];for(const [n,x] of xs){const r=T.cfdi(x,cfg,tipo);const e=r.error||(D.facturas.some(y=>y.id===r.f.id)||pend.some(y=>y.id===r.f.id)?'Ya estaba registrada':T.duplicada(r.f,[...D.facturas,...pend])?'Ya hay una factura con ese folio':'');e?mal.push([n,e]):pend.push(r.f)}
+  pend=[];for(const [n,x] of xs){const r=T.cfdi(x,cfg,tipo);const ya=!r.error&&D.facturas.find(y=>y.id===r.f.id);if(ya&&ya.iva==null&&!pend.some(y=>y.id===ya.id)){const {iva,retIva,retIsr,otros,tc}=r.f;pend.push({...ya,iva,retIva,retIsr,otros,tc});continue}
+   const e=r.error||(D.facturas.some(y=>y.id===r.f.id)||pend.some(y=>y.id===r.f.id)?'Ya estaba registrada':T.duplicada(r.f,[...D.facturas,...pend])?'Ya hay una factura con ese folio':'');e?mal.push([n,e]):pend.push(r.f)}
   abierto=null;const gr=t=>{const l=pend.filter(f=>f.tipo===t);return l.length?`<h3 style="margin-top:18px">${t==='cxp'?'Por pagar':'Por cobrar'}: ${l.length}</h3>`+tabla(['Folio','Nombre','Vence','>Total'],l.slice(0,60).map(f=>`<tr><td>${esc(f.folio)}</td><td>${esc(f.tercero)}</td><td>${fe(f.vence)}</td><td class="n">${$$(f.total,f.moneda)}</td></tr>`),'')+(l.length>60?`<p class="nota">y ${l.length-60} más</p>`:''):''};
   $('toast').hidden=true;
   $('dlg').innerHTML=`<h2>${pend.length?`Importar ${pend.length} ${pend.length>1?'facturas':'factura'}`:'No hay facturas nuevas'}</h2>${pend.length?'<p class="nota">El XML no indica si la factura fue cancelada o ya está pagada: revísalo antes de importar.</p>':''}${gr('cxp')}${gr('cxc')}${mal.length?`<details><summary>${mal.length} archivos omitidos</summary>${mal.map(m=>`<p class="nota" style="overflow-wrap:anywhere">${esc(m[0])}: ${esc(m[1])}</p>`).join('')}</details>`:''}<p class="err" role="alert"></p><div class="pie"><button data-a="cierra">${pend.length?'Cancelar':'Cerrar'}</button>${pend.length?'<button class="or" data-a="importa">Importar</button>':''}</div>`;
@@ -279,11 +325,14 @@ const ACC={
  async rep(b){try{await espera(db.doc('movs/'+b.dataset.id).update({rep:b.checked}))}catch(e){b.checked=!b.checked;toast(msgE(e))}},
  async borra(b){const {c,id}=b.dataset,o=D[c].find(x=>x.id===id);if(!o)return;b.disabled=true;try{await espera(db.doc(c+'/'+id).delete());if(c!=='movs')cierra();toast('Eliminado',async()=>{try{await pon(c,id,o);toast('Recuperado')}catch(e){toast(msgE(e))}})}catch(e){b.disabled=false;toast(msgE(e))}},
  csvf(){const l=filtradas();baja(`${tipoV()==='cxp'?'por-pagar':'por-cobrar'}-${T.hoy()}.csv`,T.csv([['Folio','Nombre','RFC','Fecha','Vence','Programada','Moneda','Total','Saldo','Método','Estado','Concepto','UUID'],...l.map(f=>[f.folio,f.tercero,f.rfc,f.fecha,f.vence,f.programada,f.moneda,f.total,f.saldo,f.metodo,f.estado,f.concepto,f.uuid])]))},
+ csvi(){const x=I.find(r=>r.mes===imes),v=x.iva,s=x.isr,q=o=>o.f?[o.f.tercero,o.f.rfc,o.f.folio,o.f.uuid]:[o.m.categoria,'',o.m.ref,''],L=(t,l,g)=>l.map(o=>[t+(o.por?': '+o.por:''),o.m?.fecha||o.f.fecha,...q(o),g(o)]);
+  baja(`impuestos-${imes}.csv`,T.csv([['Concepto','Fecha','Nombre','RFC','Folio','UUID','Importe MXN'],...[['IVA cobrado',v.causado],['Ajuste IVA cobrado',v.ajC],['IVA que te retuvieron',-v.retCli],['IVA acreditable',-v.acred],['IVA retenido mes anterior',-v.retPrev],['Ajuste acreditable',-v.ajA],['Saldo a favor usado',-v.usado],['IVA a cargo',v.cargo],['Saldo a favor que queda',v.favorFin],...(s.listo?[['Ingresos facturados',s.mes],['Intereses',x.intereses],['Ajuste a ingresos',s.ajIng],['Ingresos acumulados',s.acum],['Coeficiente',s.cu],['Factor',s.factor],['Utilidad estimada',s.utilidad],['PTU',-s.ptu],['Pérdidas',-s.perdidas],['ISR 30%',s.impuesto],['Pagos anteriores',-s.pagos],['ISR retenido',-s.ret],['ISR a cargo',s.cargo]]:[['ISR sin calcular: faltan datos fiscales','']]),['Retenciones ISR',x.ret.isr],['Retenciones IVA',x.ret.iva],['ISR sueldos',x.nom.isr],['Impuesto estatal nómina',x.nom.isn],['IMSS e Infonavit',x.nom.seg],['Total SAT',x.total.sat]].map(a=>[a[0],'','','','','',a[1]]),[],...L('Detalle IVA cobrado',x.causado,o=>o.iva),...L('Detalle IVA acreditable',x.acred,o=>o.iva),...L('Detalle ingresos',x.ingresos,o=>o.base),...L('Detalle retención ISR',x.reten,o=>o.isr),...L('Detalle retención IVA',x.reten,o=>o.iva),...L('No considerado',x.fuera,o=>o.iva)]))},
  csvm(){baja(`movimientos-${T.hoy()}.csv`,T.csv([['Fecha','Tipo','Cuenta','Moneda','Importe','Cuenta destino','Importe destino','Folio','Nombre','Abono a factura','Categoría','Concepto','Referencia'],...[...D.movs].sort((a,b)=>a.fecha<b.fecha?-1:1).map(m=>{const f=fa(m.factura);return [m.fecha,QUE[m.tipo],nomT(m.cuenta),cu(m.cuenta)?.moneda,m.monto,nomT(m.destino),m.montoDestino,f?.folio,f?.tercero,m.aplicado,m.categoria,m.concepto,m.ref]})]))},
  json(){baja(`tesoreria-${T.hoy()}.json`,JSON.stringify({config:cfg,...D}))}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!(lee&&['form','borra','importa'].includes(b.dataset.a)))ACC[b.dataset.a](b)});
 document.addEventListener('change',e=>{const b=e.target;if(b.matches('input[data-a]')&&lee)b.checked=!b.checked;else if(b.matches('input[data-a]'))ACC[b.dataset.a](b);if(b.id==='xml'&&b.files.length){leeXML([...b.files]);b.value=''}});
+$('imes').addEventListener('input',()=>{imes=$('imes').value;pinta()});
 for(const i of ['mes','buscar','festado','desde','hasta'])$(i).addEventListener('input',()=>{tope=100;pinta();foto()});
 let vAnt=vista();addEventListener('hashchange',()=>{if(vista()!==vAnt){vAnt=vista();tope=100;scrollTo(0,0)}pinta()});
 
