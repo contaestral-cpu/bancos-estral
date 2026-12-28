@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es-MX"><head><meta charset="utf-8">
+<title>Tesorería Estral 2027</title>
+<meta name="claude:search" content="Sistema de tesorería 2027: saldos de bancos, cuentas por pagar, cuentas por cobrar, proyectos y flujo de efectivo a 13 semanas. Se capturan o importan facturas CFDI en XML, se registran pagos y cobros parciales y se concilian movimientos. Página azul y naranja con gráfica de saldo proyectado. También: control de bancos, CxP, CxC, cash flow.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1530);--ink:light-dark(#141c38,#eef1fb);--mut:light-dark(#55607f,#aab4d6);--line:light-dark(#d9deec,#2b3868);--soft:light-dark(#eef2fc,#172250);--act:light-dark(#1e3a8a,#a9c0ff);--onact:light-dark(#fff,#0d1530);--bad:light-dark(#b42318,#ff9d8f);--or:#f97316}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header,.hero{background:#1e3a8a;color:#fff}
+header .w{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;padding-top:14px}
+h1{font-size:22px;margin:0;font-weight:700}
+h2{font-size:32px;line-height:1.05;margin:0;font-weight:700}h3{font-size:20px;margin:36px 0 12px}
+nav{display:flex;overflow-x:auto;max-width:100%}
+nav a{flex:none;color:#d5defa;text-decoration:none;padding:11px 13px;border-bottom:4px solid transparent;font-weight:600}
+nav a[aria-current]{color:#fff;border-color:var(--or)}
+.hero .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:32px;padding-block:32px 36px;align-items:end}
+.big{font-size:clamp(36px,5vw,52px);font-weight:300;line-height:1.05;margin:4px 0 14px;white-space:nowrap}
+.hero dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 20px;margin:0}.hero dd{margin:0;text-align:right;font-weight:600}
+.hero p{margin:0}.hero small,.nota{font-size:14px}.hero small{color:#d5defa}
+#graf{width:100%;height:240px;display:block}
+main{padding-block:28px 90px}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}.barra h2{margin-right:auto}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border:1px solid var(--act);border-radius:6px;background:transparent;color:var(--act);cursor:pointer}
+.p{background:var(--act);color:var(--onact)}.or{background:var(--or);border-color:var(--or);color:#1b0d02}
+button:disabled{opacity:.5;cursor:wait}
+.lk{border:0;padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--mut);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:#1e3a8a}
+.barra input{width:240px}.barra select{width:auto;max-width:100%}
+.nota{color:var(--mut);margin:8px 0;max-width:75ch}.aviso{background:var(--soft);padding:12px 16px;border-radius:6px;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:14px;color:var(--mut);font-weight:600}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}.n{text-align:right;white-space:nowrap}td small{color:var(--mut);display:block;font-size:14px}
+.vencida{color:var(--bad);font-weight:700}.est{white-space:nowrap}
+.scroll{overflow-x:auto}
+.cts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cts button{text-align:left;border-color:var(--line);color:var(--ink);padding:14px 16px;font-weight:500}.cts b{display:block;font-size:22px;white-space:nowrap}.cts [aria-pressed=true]{background:var(--soft);border-color:var(--act)}
+.tr{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:center;margin:6px 0}.tr i{display:block;height:20px;background:var(--act);border-radius:2px}.tr .v{background:var(--or)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px}
+.tot{display:flex;flex-wrap:wrap;gap:10px 40px;margin:0 0 18px}.tot b{display:block;font-size:26px;line-height:1.2}
+dialog{width:min(640px,calc(100vw - 24px));max-height:92vh;overflow:auto;border:0;border-radius:10px;padding:24px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px #0008}dialog::backdrop{background:#0a1230a8}
+dialog h2{font-size:26px;margin-bottom:16px}.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.g .a{grid-column:1/-1}label{display:block;font-size:15px;font-weight:600}label input,label select{font-weight:400;margin-top:4px}
+.err{color:var(--bad);font-weight:600;min-height:24px;margin:10px 0}.pie{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+#toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:8px;z-index:9;display:flex;gap:14px;align-items:center}#toast button{color:inherit;border:0;text-decoration:underline}
+summary{cursor:pointer;padding:10px 0}details{border-bottom:1px solid var(--line)}
+.sem{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:10px}.sem span{text-align:right}
+@media(max-width:760px){.hero .w,.cols{grid-template-columns:minmax(0,1fr)}.barra input{width:100%}}
+@media(max-width:600px){.g{grid-template-columns:minmax(0,1fr)}.sem{grid-template-columns:1fr 1fr}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:14px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header><div class="w"><h1>Tesorería Estral 2027</h1><nav id="nav" aria-label="Secciones"></nav></div></header>
+<section data-v="resumen">
+ <div class="hero"><div class="w"><div><p>Disponible en bancos y caja</p><p class="big" id="disp">Cargando…</p><dl id="cifras"></dl></div>
+ <div><p id="gtit"></p><svg id="graf" role="img" aria-label="Saldo proyectado por semana, 13 semanas"></svg></div></div></div>
+</section>
+<main class="w"><div id="avisos"></div>
+<section data-v="resumen"><div class="cols"><div><h3>Próximos pagos</h3><div id="proxp"></div></div><div><h3>Próximos cobros</h3><div id="proxc"></div></div></div>
+ <h3>Flujo por semana, en pesos</h3><div class="sem nota"><b>Semana</b><span>Cobros</span><span>Pagos</span><span>Saldo final</span></div><div id="semanas"></div><div id="nflujo"></div></section>
+<section data-v="bancos" hidden><div class="barra"><h2>Bancos</h2><button data-a="form" data-f="mov">Otro ingreso o egreso</button><button class="p" data-a="form" data-f="traspaso">Traspaso entre cuentas</button></div>
+ <div class="cts" id="cuentas"></div><div class="barra" style="margin-top:28px"><h3 id="ctit" style="margin:0 auto 0 0"></h3><select id="mes" aria-label="Periodo"></select></div>
+ <div class="tot" id="conc"></div><div id="movs"></div></section>
+<section data-v="facturas" hidden><div class="barra"><h2 id="ftit"></h2><label class="btn">Importar XML o ZIP<input type="file" id="xml" multiple accept=".xml,.zip" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px"></label><button class="p" data-a="form" data-f="factura">Agregar factura</button></div>
+ <div class="tot" id="ftot"></div><div id="aging"></div>
+ <div class="barra" style="margin-top:24px"><input id="buscar" type="search" aria-label="Buscar" placeholder="Buscar folio o nombre"><select id="festado" aria-label="Estado"><option value="abiertas">Con saldo</option><option value="vencida">Vencidas</option><option value="rep">Falta complemento de pago</option><option value="liquidada">Liquidadas</option><option value="">Todas</option></select><label style="font-weight:400">Desde <input type="date" id="desde" style="width:auto"></label><label style="font-weight:400">Hasta <input type="date" id="hasta" style="width:auto"></label><button data-a="csvf" class="dl" hidden>Descargar lista</button></div>
+ <div id="lista"></div></section>
+<section data-v="proyectos" hidden><div class="barra"><h2>Proyectos</h2><button class="p" data-a="form" data-f="proyecto">Nuevo proyecto</button></div><p class="nota">Para registrar un anticipo, captura su factura en Por cobrar, elige el proyecto y registra el cobro. Así entra también al banco.</p><div id="proys"></div></section>
+<section data-v="ajustes" hidden><div class="barra"><h2>Ajustes</h2><button data-a="form" data-f="cuenta">Agregar cuenta</button><button class="p" data-a="form" data-f="config">Datos generales</button></div><div id="aj"></div>
+ <div class="dl" hidden><h3>Respaldo</h3><p class="nota">Descarga una copia cada mes y guárdala en tu carpeta de cierre.</p><button data-a="csvm">Movimientos (Excel)</button> <button data-a="json">Copia completa</button></div></section>
+</main>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script src="logica.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fm={MXN:new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}),USD:new Intl.NumberFormat('es-MX',{style:'currency',currency:'USD',currencyDisplay:'code'})};
+const $$=(n,m='MXN')=>fm[m].format(n||0);
+const MES='ene feb mar abr may jun jul ago sep oct nov dic'.split(' ');
+const fe=f=>f?+f.slice(8)+' '+MES[+f.slice(5,7)-1]+' '+f.slice(0,4):'';
+const VISTAS=[['resumen','Resumen'],['bancos','Bancos'],['pagar','Por pagar'],['cobrar','Por cobrar'],['proyectos','Proyectos'],['ajustes','Ajustes']];
+const CATS={ingreso:['Intereses','Préstamo recibido','Aportación de socios','Devolución','Otro ingreso'],egreso:['Nómina','Impuestos (SAT)','IMSS e Infonavit','Comisiones bancarias','Renta','Viáticos','Pago de préstamo','Otro egreso']};
+const TIPOS={banco:'Banco',inversion:'Inversión',caja:'Caja',tarjeta:'Tarjeta de crédito'};
+const CFG={inicio:'2027-01-01',tc:0,rfc:'',diasProv:30,diasCli:30};
+const D={cuentas:[],facturas:[],movs:[],proyectos:[]}, listo={}, cache={};
+let cfg={...CFG}, db=null, dls=null, fallo='', F=[], cta='', tope=100, abierto=null, pend=[], hoy=T.hoy();
+const vista=()=>VISTAS.some(v=>v[0]===location.hash.slice(1))?location.hash.slice(1):'resumen';
+const tipoV=()=>vista()==='cobrar'?'cxc':'cxp';
+const cu=id=>D.cuentas.find(c=>c.id===id), fa=id=>F.find(f=>f.id===id), todo=()=>['config',...Object.keys(D)].every(k=>listo[k]);
+const defF=()=>{const h=T.hoy();return h<cfg.inicio?cfg.inicio:h};
+const opC=()=>D.cuentas.map(c=>[c.id,c.nombre+' ('+c.moneda+')']);
+const repF=f=>f.metodo==='PPD'&&D.movs.some(m=>m.factura===f.id&&m.tipo!=='nota'&&!m.rep);
+
+function tabla(cab,filas,vacio){return filas.length?`<table class="stack"><thead><tr>${cab.map(c=>`<th${c[0]==='>'?' class="n"':''}>${c.replace('>','')}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>`:`<p class="nota">${vacio}</p>`}
+function pinta(){
+  hoy=T.hoy(); const v=vista();
+  F=T.facturas(D.facturas,D.movs,hoy);
+  for(const s of document.querySelectorAll('section[data-v]'))s.hidden=s.dataset.v!==(v==='pagar'||v==='cobrar'?'facturas':v);
+  $('nav').innerHTML=VISTAS.map(x=>`<a href="#${x[0]}"${x[0]===v?' aria-current="page"':''}>${x[1]}</a>`).join('');
+  let a='';
+  if(fallo)a+=`<p class="aviso">${esc(fallo)}</p>`;
+  if(todo()){
+    const sin=D.cuentas.filter(c=>c.saldoInicial==null).length;
+    if(!D.cuentas.length)a+='<p class="aviso">Aún no hay cuentas. <button data-a="form" data-f="cuenta">Agregar cuenta</button></p>';
+    else if(sin)a+=`<p class="aviso">Falta el saldo inicial al ${fe(cfg.inicio)} en ${sin} ${sin>1?'cuentas':'cuenta'}. <a href="#ajustes" style="color:var(--act)">Capturar saldos</a></p>`;
+    if(Object.values(cache).some(Boolean))a+='<p class="aviso">Mostrando una copia mientras se confirman los datos guardados.</p>';
+  }
+  $('avisos').innerHTML=a;
+  if(!todo()){$('disp').textContent=fallo?'Sin datos':'Cargando…';return}
+  ({resumen,bancos,pagar:facturas,cobrar:facturas,proyectos,ajustes})[v]();
+  if(abierto?.det&&$('dlg').open)detalle(abierto.det);
+}
+function resumen(){
+  const sal=D.cuentas.map(c=>[c,T.saldoCuenta(c,D.movs)]);
+  const d=T.sumar(sal.filter(x=>x[0].tipo!=='tarjeta').map(x=>[x[1],x[0].moneda]),cfg.tc), tj=T.sumar(sal.filter(x=>x[0].tipo==='tarjeta').map(x=>[-x[1],x[0].moneda]),cfg.tc);
+  const s=t=>T.sumar(F.filter(f=>f.tipo===t&&f.saldo>0).map(f=>[f.saldo,f.moneda]),cfg.tc), p=s('cxp'), c=s('cxc');
+  $('disp').textContent=$$(d.total);
+  const dos=x=>$$(x.total)+(x.faltaTC?' + '+$$(x.USD,'USD'):'');
+  $('cifras').innerHTML=[d.USD?['Dólares',$$(d.USD,'USD')+(cfg.tc>0?' a '+cfg.tc:' sin sumar')]:0,['Por cobrar',dos(c)],['Por pagar',dos(p)],['Adeudo en tarjetas',dos(tj)]].filter(Boolean).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('');
+  const base=hoy<cfg.inicio?cfg.inicio:hoy, fl=T.flujo(d.total,F,cfg.tc,base), min=fl.sem.reduce((m,w)=>w.saldo<m.saldo?w:m);
+  const hay=F.some(f=>f.saldo>0);
+  $('gtit').innerHTML=hay?`<b>${min.saldo<0?'Faltará dinero':'Punto más bajo'}: ${$$(min.saldo)}</b> en la semana del ${fe(min.ini)}`:'<b>Saldo proyectado a 13 semanas.</b> Agrega facturas para ver cómo se mueve.';
+  dibuja(fl.sem,min);
+  const prox=t=>{const x=F.filter(f=>f.tipo===t&&f.saldo>0).sort((a,b)=>a.cuando<b.cuando?-1:1).slice(0,7);
+    return tabla(['Fecha',t==='cxp'?'Proveedor':'Cliente','>Saldo',''],x.map(f=>`<tr><td class="${f.cuando<hoy?'vencida':''}">${fe(f.cuando)}</td><td>${esc(f.tercero)}<small>${esc(f.folio)}</small></td><td class="n">${$$(f.saldo,f.moneda)}</td><td class="n"><button class="lk" data-a="form" data-f="pago" data-id="${esc(f.id)}">${t==='cxp'?'Pagar':'Cobrar'}</button></td></tr>`),t==='cxp'?'No hay pagos pendientes.':'No hay cobros pendientes.')};
+  $('proxp').innerHTML=prox('cxp');$('proxc').innerHTML=prox('cxc');
+  const ab=new Set([...document.querySelectorAll('#semanas details[open]')].map(e=>e.dataset.s));
+  $('semanas').innerHTML=fl.sem.map(w=>`<details data-s="${w.ini}"${ab.has(w.ini)?' open':''}><summary><div class="sem"><b>${fe(w.ini)}</b><span>${$$(w.entra)}</span><span>${$$(w.sale)}</span><span class="${w.saldo<0?'vencida':''}">${$$(w.saldo)}</span></div></summary>${w.items.map(i=>`<div class="sem nota"><span style="text-align:left;grid-column:span 3">${i.f.tipo==='cxc'?'Cobro':'Pago'}: ${esc(i.f.tercero)} ${esc(i.f.folio)}</span><span>${$$(i.v)}</span></div>`).join('')||'<p class="nota">Sin vencimientos esta semana.</p>'}</details>`).join('');
+  const o=[],q=fl.fuera; if(q.cobroVencido.length){const t=T.sumar(q.cobroVencido.map(f=>[f.saldo,f.moneda]),cfg.tc);o.push(`No se cuentan ${dos(t)} de cobros vencidos: ponles nueva fecha programada para incluirlos.`)}
+  if(q.sinTC.length||d.faltaTC)o.push('Los importes en dólares no se suman porque falta el tipo de cambio en Ajustes.');
+  if(q.despues)o.push(`${q.despues} ${q.despues>1?"facturas vencen":"factura vence"} después de estas 13 semanas.`);
+  o.push('Los pagos vencidos se ponen en la primera semana. El adeudo en tarjetas no está restado.');
+  $('nflujo').innerHTML=`<p class="nota">${o.map(esc).join(' ')}</p>`;
+}
+let ult;
+function dibuja(sem,min){ if(sem)ult=[sem,min]; if(!ult)return; [sem,min]=ult;
+  const s=$('graf'),W=s.clientWidth,H=240; if(!W)return;
+  const M=Math.max(...sem.map(w=>w.saldo),0),m=Math.min(...sem.map(w=>w.saldo),0),y=v=>M===m?H-34:14+(M-v)/(M-m)*(H-48),b=W/sem.length;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const cada=W<520?3:W<760?2:1;
+  s.innerHTML=sem.map((w,i)=>{const a=y(Math.max(0,w.saldo)),h=Math.max(2,Math.abs(y(w.saldo)-y(0)));return `<rect x="${i*b+2}" y="${a}" width="${b-4}" height="${h}" rx="2" fill="${w===min||w.saldo<0?'#f97316':'#a9c0ff'}"><title>${fe(w.ini)}: ${$$(w.saldo)}</title></rect>${i%cada||W-i*b<48?'':`<text x="${i*b+2}" y="${H-6}" fill="#d5defa" font-size="13">${+w.ini.slice(8)} ${MES[+w.ini.slice(5,7)-1]}</text>`}`}).join('')+`<path d="M0 ${y(0)}H${W}" stroke="#d5defa"/>`;
+}
+const ro=new ResizeObserver(()=>dibuja());ro.observe($('graf'));
+
+const QUE={pago:'Pago',cobro:'Cobro',ingreso:'Ingreso',egreso:'Egreso',traspaso:'Traspaso',nota:'Nota de crédito'};
+function desc(m,id){const f=m.factura&&fa(m.factura);
+  if(m.tipo==='traspaso')return m.cuenta===id?'Traspaso a '+(cu(m.destino)?.nombre||'?'):'Traspaso desde '+(cu(m.cuenta)?.nombre||'?');
+  return f?`${QUE[m.tipo]}: ${f.tercero} ${f.folio}`:`${m.categoria||QUE[m.tipo]}${m.concepto?': '+m.concepto:''}`}
+function bancos(){
+  if(!cu(cta))cta=D.cuentas[0]?.id||'';
+  $('cuentas').innerHTML=D.cuentas.map(c=>{const s=T.saldoCuenta(c,D.movs);return `<button data-a="cta" data-id="${esc(c.id)}" aria-pressed="${c.id===cta}">${esc(c.nombre)}<b>${$$(c.tipo==='tarjeta'?-s:s,c.moneda)}</b>${c.tipo==='tarjeta'?'Adeudo':c.saldoInicial==null?'Falta saldo inicial':'Saldo en libros'}</button>`}).join('');
+  const c=cu(cta); if(!c){$('ctit').textContent='';$('conc').innerHTML=$('movs').innerHTML='';return}
+  $('ctit').textContent='Movimientos de '+c.nombre;
+  const ms=D.movs.filter(m=>m.cuenta===cta||m.destino===cta).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.creado||0)-(b.creado||0));
+  const sel=$('mes').value, meses=[...new Set(ms.map(m=>m.fecha.slice(0,7)))];
+  if(sel&&!meses.includes(sel))meses.push(sel);
+  $('mes').innerHTML='<option value="">Todos los meses</option>'+meses.sort().map(x=>`<option value="${x}"${x===sel?' selected':''}>${MES[+x.slice(5)-1]} ${x.slice(0,4)}</option>`).join('');
+  const enP=m=>!sel||m.fecha.slice(0,7)<=sel, lib=T.saldoCuenta(c,ms,enP), con=T.saldoCuenta(c,ms,m=>enP(m)&&m.conc?.[cta]);
+  $('conc').innerHTML=`<div>Saldo en libros${sel?' al cierre':''}<b>${$$(lib,c.moneda)}</b></div><div>Saldo conciliado<b>${$$(con,c.moneda)}</b></div><div>Por conciliar<b>${$$(T.r2(lib-con),c.moneda)}</b></div>`;
+  let s=c.saldoInicial||0; const fs=ms.map(m=>{const e=T.efecto(m,cta);s=T.r2(s+e);return [m,e,s]}).filter(x=>!sel||x[0].fecha.slice(0,7)===sel).reverse();
+  $('movs').innerHTML='<p class="nota">Marca cada movimiento que aparezca en tu estado de cuenta. El saldo conciliado debe quedar igual al del banco.</p>'+tabla(['Conciliado','Fecha','Concepto','>Importe','>Saldo',''],fs.slice(0,tope).map(([m,e,s])=>`<tr><td><input type="checkbox" data-a="conc" data-id="${esc(m.id)}" aria-label="Conciliado"${m.conc?.[cta]?' checked':''}></td><td>${fe(m.fecha)}</td><td>${esc(desc(m,cta))}<small>${esc(m.ref)}</small></td><td class="n">${e>0?'+':''}${$$(e,c.moneda)}</td><td class="n">${$$(s,c.moneda)}</td><td class="n"><button class="lk" data-a="borra" data-c="movs" data-id="${esc(m.id)}">Eliminar</button></td></tr>`),'Sin movimientos. Los pagos y cobros de facturas aparecerán aquí.')+mas(fs.length);
+}
+const mas=n=>n>tope?`<p><button data-a="mas">Mostrar más (${n-tope})</button></p>`:'';
+function filtradas(){const t=tipoV(),q=$('buscar').value.trim().toLowerCase(),e=$('festado').value,d=$('desde').value,h=$('hasta').value;
+  return F.filter(f=>f.tipo===t&&(!q||(f.folio+' '+f.tercero+' '+(f.concepto||'')).toLowerCase().includes(q))&&(!e||(e==='abiertas'?f.saldo>0:e==='rep'?repF(f):f.estado===e))&&(!d||f.cuando>=d)&&(!h||f.cuando<=h)).sort((a,b)=>a.cuando<b.cuando?-1:1)}
+function facturas(){
+  const t=tipoV(),P=t==='cxp',ab=F.filter(f=>f.tipo===t&&f.saldo>0),su=x=>T.sumar(x.map(f=>[f.saldo,f.moneda]),0);
+  $('ftit').textContent=P?'Cuentas por pagar':'Cuentas por cobrar';
+  const a=su(ab),v=su(ab.filter(f=>f.estado==='vencida')),x=o=>$$(o.MXN)+(o.USD?`<br>${$$(o.USD,'USD')}`:'');
+  $('ftot').innerHTML=`<div>Saldo pendiente<b>${x(a)}</b></div><div>Vencido<b class="${v.MXN||v.USD?'vencida':''}">${x(v)}</b></div>`;
+  let g='';for(const mon of ['MXN','USD']){const s=[0,0,0,0,0];for(const f of ab)if(f.moneda===mon)s[T.tramo(f.atraso)]+=f.saldo;const M=Math.max(...s);if(M)g+=`<p class="nota">Antigüedad de saldos, ${mon==='MXN'?'pesos':'dólares'}</p>`+s.map((n,i)=>`<div class="tr"><span>${T.TRAMOS[i]}</span><i class="${i?'v':''}" style="width:${n/M*100}%"></i><span>${$$(n,mon)}</span></div>`).join('')}
+  $('aging').innerHTML=g;
+  const l=filtradas(),tl=su(l);
+  $('lista').innerHTML=(l.length?`<p class="nota">${l.length} ${l.length>1?'facturas':'factura'}, saldo ${$$(tl.MXN)}${tl.USD?' y '+$$(tl.USD,'USD'):''}. Las fechas filtran por fecha programada o, si no tiene, por vencimiento.</p>`:'')+tabla(['Folio',P?'Proveedor':'Cliente','Vence','Programada','>Total','>Saldo','Estado',''],l.slice(0,tope).map(f=>`<tr><td><button class="lk" data-a="det" data-id="${esc(f.id)}">${esc(f.folio||'Ver')}</button></td><td>${esc(f.tercero)}<small>${esc(f.concepto)}</small></td><td>${fe(f.vence)}</td><td>${fe(f.programada)}</td><td class="n">${$$(f.total,f.moneda)}</td><td class="n">${$$(f.saldo,f.moneda)}</td><td class="est ${f.estado}">${f.estado==='vencida'?`Vencida ${f.atraso} d`:f.estado[0].toUpperCase()+f.estado.slice(1)}${repF(f)?'<small>Falta complemento</small>':''}</td><td class="n">${f.saldo>0?`<button class="lk" data-a="form" data-f="pago" data-id="${esc(f.id)}">${P?'Pagar':'Cobrar'}</button>`:''}</td></tr>`),F.some(f=>f.tipo===t)?'Ninguna factura coincide con el filtro.':'Aún no hay facturas. Importa los XML del SAT o agrega la primera a mano.')+mas(l.length);
+}
+function proyectos(){
+  $('proys').innerHTML=tabla(['Proyecto','Folio y pedido','Entrega','>Kilos','>Valor con IVA','>Facturado','>Cobrado','>Por cobrar','>Por facturar'],[...D.proyectos].sort((a,b)=>a.fecha<b.fecha?1:-1).map(p=>{const x=T.proyecto(p,F),n=v=>`<td class="n">${$$(v,p.moneda)}</td>`;return `<tr><td><button class="lk" data-a="form" data-f="proyecto" data-id="${esc(p.id)}">${esc(p.nombre)}</button><small>${esc(p.cliente)}${x.otras?` (${x.otras} en otra moneda sin sumar)`:''}</small></td><td>${esc([p.tipoFolio,p.folioCEM].filter(Boolean).join(' '))}<small>${esc(p.pedido)}</small></td><td>${fe(p.entrega)}</td><td class="n">${(p.kilos||0).toLocaleString('es-MX')}</td>${n(p.valor)}${n(x.facturado)}${n(x.cobrado)}${n(x.porCobrar)}${n(x.porFacturar)}</tr>`}),'Aún no hay proyectos.').replace(/^<table[\s\S]*$/,t=>`<div class="scroll">${t}</div>`);
+}
+function ajustes(){
+  $('aj').innerHTML=`<div class="tot"><div>Inicio de operaciones<b>${fe(cfg.inicio)}</b></div><div>Tipo de cambio<b>${cfg.tc>0?esc(cfg.tc):'Sin capturar'}</b></div><div>RFC de la empresa<b>${esc(cfg.rfc||'Sin capturar')}</b></div><div>Crédito proveedores y clientes<b>${esc(cfg.diasProv)} y ${esc(cfg.diasCli)} días</b></div></div><h3>Cuentas y saldos al ${fe(cfg.inicio)}</h3>`+tabla(['Cuenta','Tipo','Moneda','>Saldo inicial',''],D.cuentas.map(c=>`<tr><td>${esc(c.nombre)}</td><td>${TIPOS[c.tipo]}</td><td>${c.moneda}</td><td class="n">${c.saldoInicial==null?'Falta':$$(c.tipo==='tarjeta'?-c.saldoInicial:c.saldoInicial,c.moneda)}</td><td class="n"><button class="lk" data-a="form" data-f="cuenta" data-id="${esc(c.id)}">Editar</button></td></tr>`),'Aún no hay cuentas.');
+}
+
+// Formularios. Cada uno devuelve título, campos y guardar(valores) -> texto de error o nada.
+const num=(k,l,v,x)=>({k,l,t:'number',v,...x}), fch=(k,l,v,x)=>({k,l,t:'date',v,...x});
+const MON=[['MXN','Pesos'],['USD','Dólares']];
+const fechaMal=f=>f<cfg.inicio?`La fecha no puede ser anterior al ${fe(cfg.inicio)}: ese movimiento ya está en el saldo inicial.`:'';
+const FORMS={
+ factura(id,ctx){const f=D.facturas.find(x=>x.id===id),t=f?.tipo||ctx.tipo,P=t==='cxp',usada=D.movs.some(m=>m.factura===id);
+  return {tit:(f?'Editar ':'Agregar ')+(P?'cuenta por pagar':'cuenta por cobrar'),campos:[
+   {k:'tercero',l:P?'Proveedor':'Cliente',v:f?.tercero,req:1,a:1,lista:[...new Set(D.facturas.filter(x=>x.tipo===t).map(x=>x.tercero))]},
+   {k:'folio',l:P?'Folio (opcional)':'Folio',v:f?.folio,req:!P},{k:'metodo',l:'Método de pago',o:[['PUE','PUE, una sola exhibición'],['PPD','PPD, parcialidades o diferido'],['','Sin CFDI']],v:f?.metodo??'PPD'},
+   num('total','Total con IVA y retenciones',f?.total,{req:1}),{k:'moneda',l:'Moneda',o:MON,v:f?.moneda||'MXN',off:usada},
+   fch('fecha','Fecha de factura',f?.fecha||T.hoy(),{req:1}),fch('vence','Vencimiento',f?.vence||T.masDias(T.hoy(),P?cfg.diasProv:cfg.diasCli),{req:1}),
+   fch('programada',P?'Fecha programada de pago':'Fecha esperada de cobro',f?.programada),num('previo',`${P?'Pagado':'Cobrado'} antes del ${fe(cfg.inicio)}`,f?.previo||0),
+   ...(P?[]:[{k:'proyecto',l:'Proyecto',o:[['','Ninguno'],...D.proyectos.map(p=>[p.id,p.nombre])],v:f?.proyecto||''}]),{k:'concepto',l:'Concepto',v:f?.concepto,a:P},
+   ...(f?[]:[{k:'rep',l:'Repetir',o:[['','No'],['7','Cada semana'],['14','Cada 2 semanas'],['m','Cada mes']],v:''},num('veces','Total de veces',1,{step:1})])],
+   async guardar(v){
+    if(v.total<=0)return 'El total debe ser mayor a cero.'; if(v.previo<0||v.previo>v.total)return 'Lo pagado antes no puede ser negativo ni mayor al total.';
+    if(v.vence<v.fecha)return 'El vencimiento es anterior a la factura.';
+    const ap=id?(fa(id)?.aplicado||0):0; if(T.r2(v.total-v.previo)<ap)return `Ya tiene ${$$(ap,v.moneda)} aplicados; el saldo no puede quedar negativo.`;
+    const n=v.rep?v.veces:1; if(!Number.isInteger(n)||n<1||n>60)return 'Las repeticiones deben ser entre 1 y 60.';
+    const {rep,veces,...b}=v, base={...(f||{}),...b,tipo:t,proyecto:v.proyecto||'',concepto:v.concepto||''}; delete base.id;
+    if(T.duplicada({...base,id:id||''},D.facturas.filter(x=>!ctx.nuevo.startsWith(x.id.slice(0,36))||x.id===id)))return 'Ya existe una factura con ese folio.';
+    for(let i=0;i<n;i++){const mv=d=>d&&i?(rep==='m'?T.masMeses(d,i):T.masDias(d,i*rep)):d;
+     await pon('facturas',id||ctx.nuevo+(i?'-'+i:''),{...base,folio:i&&base.folio?base.folio+'-'+(i+1):base.folio,fecha:mv(base.fecha),vence:mv(base.vence),programada:mv(base.programada),previo:i?0:base.previo})}}}},
+ pago(id,ctx){const f=fa(id),P=f.tipo==='cxp';
+  return {tit:(P?'Pagar a ':'Cobrar a ')+f.tercero,sub:`Factura ${f.folio||'sin folio'}, saldo ${$$(f.saldo,f.moneda)}`,campos:[
+   {k:'cuenta',l:P?'Sale de':'Entra a',o:[['','Elegir'],...opC(),['nota','Nota de crédito (sin banco)']],v:'',req:1,a:1},
+   num('aplicado',`Importe que abona (${f.moneda})`,f.saldo,{req:1}),num('monto','Importe en el banco',f.saldo,{req:1}),
+   fch('fecha','Fecha',defF(),{req:1}),{k:'ref',l:'Referencia',v:''}],
+   mira(q,ev){const c=cu(q('cuenta').value),dif=c&&c.moneda!==f.moneda;q('monto').closest('label').hidden=!dif;if(!dif)q('monto').value=q('aplicado').value;else if(['','cuenta','aplicado'].includes(ev)){const a=+q('aplicado').value;q('monto').value=cfg.tc>0?T.r2(c.moneda==='MXN'?a*cfg.tc:a/cfg.tc):''}},
+   async guardar(v){const nota=v.cuenta==='nota',s=fa(id)?.saldo||0;
+    if(!(v.aplicado>0)||!(v.monto>0))return 'El importe debe ser mayor a cero.';if(v.aplicado>s)return `El importe es mayor al saldo de ${$$(s,f.moneda)}.`;
+    const e=fechaMal(v.fecha);if(e)return e;
+    await pon('movs',ctx.nuevo,{tipo:nota?'nota':P?'pago':'cobro',cuenta:nota?'':v.cuenta,factura:id,aplicado:v.aplicado,monto:nota?0:v.monto,fecha:v.fecha,ref:v.ref,conc:{},creado:Date.now()})}}},
+ mov(id,ctx){return {tit:'Otro ingreso o egreso',sub:'Para lo que no viene de una factura: nómina, impuestos, comisiones, intereses.',campos:[
+   {k:'categoria',l:'Categoría',o:[['','Elegir'],...CATS.egreso.map(c=>['egreso|'+c,'Sale: '+c]),...CATS.ingreso.map(c=>['ingreso|'+c,'Entra: '+c])],v:'',req:1,a:1},{k:'cuenta',l:'Cuenta',o:opC(),v:cta,req:1},num('monto','Importe en la moneda de la cuenta','',{req:1}),fch('fecha','Fecha',defF(),{req:1}),{k:'ref',l:'Referencia',v:''},{k:'concepto',l:'Concepto',v:'',a:1}],
+   async guardar(v){if(!(v.monto>0))return 'El importe debe ser mayor a cero.';const e=fechaMal(v.fecha);if(e)return e;const [tipo,categoria]=v.categoria.split('|');await pon('movs',ctx.nuevo,{...v,tipo,categoria,conc:{},creado:Date.now()})}}},
+ traspaso(id,ctx){return {tit:'Traspaso entre cuentas',sub:'Úsalo también para pagar la tarjeta de crédito o reponer la caja chica.',campos:[
+   {k:'cuenta',l:'Sale de',o:opC(),v:cta,req:1},{k:'destino',l:'Entra a',o:[['','Elegir'],...opC()],v:'',req:1},num('monto','Importe que sale','',{req:1}),num('montoDestino','Importe que entra','',{req:1}),fch('fecha','Fecha',defF(),{req:1}),{k:'ref',l:'Referencia',v:''}],
+   mira(q){const a=cu(q('cuenta').value),b=cu(q('destino').value),dif=a&&b&&a.moneda!==b.moneda;q('montoDestino').closest('label').hidden=!dif;if(!dif)q('montoDestino').value=q('monto').value},
+   async guardar(v){if(v.cuenta===v.destino)return 'Elige dos cuentas distintas.';if(!(v.monto>0)||!(v.montoDestino>0))return 'El importe debe ser mayor a cero.';const e=fechaMal(v.fecha);if(e)return e;await pon('movs',ctx.nuevo,{...v,tipo:'traspaso',conc:{},creado:Date.now()})}}},
+ cuenta(id,ctx){const c=cu(id),us=D.movs.some(m=>m.cuenta===id||m.destino===id);return {tit:c?'Editar cuenta':'Agregar cuenta',campos:[{k:'nombre',l:'Nombre',v:c?.nombre,req:1,a:1},{k:'tipo',l:'Tipo',o:Object.entries(TIPOS),v:c?.tipo||'banco'},{k:'moneda',l:'Moneda',o:MON,v:c?.moneda||'MXN',off:us},num('saldoInicial',`Saldo al inicio del ${fe(cfg.inicio)}`,c?.saldoInicial==null?'':c.tipo==='tarjeta'?-c.saldoInicial:c.saldoInicial,{req:1,a:1})],
+   nota:'En una tarjeta de crédito escribe lo que debes, en positivo.',borra:c&&!us?['cuentas',id]:0,
+   async guardar(v){await pon('cuentas',id||ctx.nuevo,{...v,saldoInicial:v.tipo==='tarjeta'?-v.saldoInicial:v.saldoInicial,orden:c?.orden??D.cuentas.length})}}},
+ proyecto(id,ctx){const p=D.proyectos.find(x=>x.id===id);return {tit:p?'Editar proyecto':'Nuevo proyecto',campos:[{k:'nombre',l:'Proyecto',v:p?.nombre,req:1},{k:'cliente',l:'Cliente',v:p?.cliente,req:1},fch('fecha','Fecha',p?.fecha||T.hoy(),{req:1}),fch('entrega','Entrega estimada',p?.entrega),{k:'tipoFolio',l:'Tipo de folio',o:[['','Ninguno'],['OES','OES'],['OSM','OSM'],['OHD','OHD']],v:p?.tipoFolio||''},{k:'folioCEM',l:'Folio CEM',v:p?.folioCEM},{k:'pedido',l:'Pedido de planta',v:p?.pedido},num('kilos','Kilos vendidos',p?.kilos||0),num('valor','Valor total con IVA',p?.valor||0),{k:'moneda',l:'Moneda',o:MON,v:p?.moneda||'MXN'}],
+   borra:p&&!D.facturas.some(f=>f.proyecto===id)?['proyectos',id]:0,
+   async guardar(v){if(v.valor<0||v.kilos<0)return 'Los importes no pueden ser negativos.';await pon('proyectos',id||ctx.nuevo,v)}}},
+ config(){return {tit:'Datos generales',campos:[fch('inicio','Inicio de operaciones',cfg.inicio,{req:1}),num('tc','Pesos por dólar',cfg.tc||'',{step:'0.0001'}),{k:'rfc',l:'RFC de la empresa',v:cfg.rfc,a:1},num('diasProv','Días de crédito, proveedores',cfg.diasProv,{step:1}),num('diasCli','Días de crédito, clientes',cfg.diasCli,{step:1})],nota:'Con el RFC, los XML se separan solos entre por pagar y por cobrar.',
+   async guardar(v){if(v.tc<0||v.diasProv<0||v.diasCli<0)return 'Los valores no pueden ser negativos.';v.rfc=v.rfc.trim().toUpperCase();if(v.rfc&&!/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(v.rfc))return 'El RFC no tiene un formato válido.';if(D.movs.some(m=>m.fecha<v.inicio))return 'Ya hay movimientos anteriores a esa fecha.';await espera(db.doc('config/main').set(v))}}}
+};
+const espera=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'tiempo'}),20000))]);
+const pon=(c,id,d)=>{const x={...d};delete x.id;return espera(db.doc(c+'/'+id).set(x))};
+const msgE=e=>e?.code==='quota_exceeded'?'Se llenó el espacio de guardado. Avísale a Claude para archivar datos.':e?.code==='tiempo'?'No hubo respuesta. Revisa tu conexión y vuelve a intentar; no se duplicará.':'No se pudo guardar. Intenta de nuevo.';
+function abre(nom,id,ctx,vals){
+  if(!todo())return toast('Espera a que terminen de cargar los datos.');
+  if(nom==='pago'&&!fa(id))return;
+  ctx=ctx||{nuevo:crypto.randomUUID(),tipo:tipoV()};const d=FORMS[nom](id,ctx);abierto={nom,id,ctx};
+  $('dlg').innerHTML=`<form id="frm"><h2>${esc(d.tit)}</h2>${d.sub?`<p class="nota">${esc(d.sub)}</p>`:''}<div class="g">${d.campos.map(c=>{const v=vals?.[c.k]??c.v??'',at=`id="f-${c.k}" name="${c.k}"${c.req?' required':''}${c.off?' disabled':''}`;return `<label class="${c.a?'a':''}">${esc(c.l)}${c.o?`<select ${at}>${c.o.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`:`<input ${at} type="${c.t||'text'}" value="${esc(v)}"${c.t==='number'?` step="${c.step||'0.01'}" inputmode="decimal"`:' autocomplete="off"'}${c.lista?' list="dl"':''}>${c.lista?`<datalist id="dl">${c.lista.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:''}`}</label>`}).join('')}</div>${d.nota?`<p class="nota">${esc(d.nota)}</p>`:''}<p class="err" role="alert"></p><div class="pie">${d.borra?`<button type="button" class="lk" style="margin-right:auto" data-a="borra" data-c="${d.borra[0]}" data-id="${esc(d.borra[1])}">Eliminar</button>`:''}<button type="button" data-a="cierra">Cancelar</button><button class="or">Guardar</button></div></form>`;
+  const fr=$('frm'),q=k=>fr.elements[k],b=fr.querySelector('.or'),er=fr.querySelector('.err');
+  d.mira?.(q,vals?'monto':'');fr.oninput=e=>{d.mira?.(q,e.target.name);foto()};
+  fr.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;const v={};for(const c of d.campos){const x=q(c.k).value;v[c.k]=c.t==='number'?(c.step==='0.0001'?+x:T.r2(x||0)):x.trim()}
+    b.disabled=true;b.textContent='Guardando…';er.textContent='';let m;try{m=await d.guardar(v)}catch(x){m=msgE(x)}
+    b.disabled=false;b.textContent='Guardar';if(!fr.isConnected)return m&&toast(m);if(m)er.textContent=m;else{cierra();toast('Guardado')}};
+  if(!$('dlg').open)$('dlg').showModal();foto();
+}
+function cierra(){abierto=null;pend=[];if($('dlg').open)$('dlg').close();foto()}
+$('dlg').addEventListener('close',()=>{if(!$('dlg').open){abierto=null;foto()}});
+function detalle(id){const f=fa(id);if(!f)return cierra();abierto={det:id};const P=f.tipo==='cxp',ms=D.movs.filter(m=>m.factura===id).sort((a,b)=>a.fecha<b.fecha?-1:1);
+  $('dlg').innerHTML=`<h2>${esc(f.tercero)}</h2><p>Factura ${esc(f.folio||'sin folio')} del ${fe(f.fecha)}${f.metodo?', '+esc(f.metodo):''}. Vence el ${fe(f.vence)}.${f.proyecto?' Proyecto '+esc(D.proyectos.find(p=>p.id===f.proyecto)?.nombre)+'.':''}</p>${f.uuid?`<p class="nota" style="overflow-wrap:anywhere">UUID ${esc(f.uuid)}</p>`:''}<div class="tot"><div>Total<b>${$$(f.total,f.moneda)}</b></div><div>Saldo<b>${$$(f.saldo,f.moneda)}</b></div>${f.previo?`<div>Antes del inicio<b>${$$(f.previo,f.moneda)}</b></div>`:''}</div>${ms.map(m=>`<div class="aviso"><span>${fe(m.fecha)}, ${QUE[m.tipo].toLowerCase()} de ${$$(m.aplicado,f.moneda)}${m.cuenta?' en '+esc(cu(m.cuenta)?.nombre):''} ${esc(m.ref)}</span>${f.metodo==='PPD'&&m.tipo!=='nota'?`<label style="display:flex;gap:8px"><input type="checkbox" data-a="rep" data-id="${esc(m.id)}"${m.rep?' checked':''}>Complemento ${P?'recibido':'emitido'}</label>`:''}<button class="lk" data-a="borra" data-c="movs" data-id="${esc(m.id)}">Eliminar</button></div>`).join('')||`<p class="nota">Sin ${P?'pagos':'cobros'} registrados.</p>`}<div class="pie">${ms.length?'':`<button class="lk" style="margin-right:auto" data-a="borra" data-c="facturas" data-id="${esc(id)}">Eliminar factura</button>`}<button data-a="cierra">Cerrar</button><button data-a="form" data-f="factura" data-id="${esc(id)}">Editar</button>${f.saldo>0?`<button class="or" data-a="form" data-f="pago" data-id="${esc(id)}">${P?'Pagar':'Cobrar'}</button>`:''}</div>`;
+  if(!$('dlg').open)$('dlg').showModal();foto()}
+let tt;function toast(m,des){clearTimeout(tt);const t=$('toast');t.textContent=m;t.hidden=false;if(des){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=des;t.append(b)}tt=setTimeout(()=>t.hidden=true,des?10000:3500)}
+
+let zipL;const zip=()=>zipL||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>ok(JSZip);s.onerror=()=>{zipL=null;no()};document.head.append(s)});
+async function leeXML(files){
+  if(!todo())return toast('Espera a que terminen de cargar los datos.');
+  const tipo=tipoV();toast('Leyendo archivos…');const xs=[],mal=[];
+  for(const f of files)try{if(/\.zip$/i.test(f.name)){const z=await (await zip()).loadAsync(f);for(const e of Object.values(z.files))if(!e.dir&&/\.xml$/i.test(e.name)&&!/__MACOSX/.test(e.name))xs.push([e.name.split('/').pop(),await e.async('string')])}else xs.push([f.name,await f.text()])}catch{mal.push([f.name,'No se pudo abrir'])}
+  pend=[];for(const [n,x] of xs){const r=T.cfdi(x,cfg,tipo);const e=r.error||(D.facturas.some(y=>y.id===r.f.id)||pend.some(y=>y.id===r.f.id)?'Ya estaba registrada':T.duplicada(r.f,[...D.facturas,...pend])?'Ya hay una factura con ese folio':'');e?mal.push([n,e]):pend.push(r.f)}
+  abierto=null;const gr=t=>{const l=pend.filter(f=>f.tipo===t);return l.length?`<h3 style="margin-top:18px">${t==='cxp'?'Por pagar':'Por cobrar'}: ${l.length}</h3>`+tabla(['Folio','Nombre','Vence','>Total'],l.slice(0,60).map(f=>`<tr><td>${esc(f.folio)}</td><td>${esc(f.tercero)}</td><td>${fe(f.vence)}</td><td class="n">${$$(f.total,f.moneda)}</td></tr>`),'')+(l.length>60?`<p class="nota">y ${l.length-60} más</p>`:''):''};
+  $('toast').hidden=true;
+  $('dlg').innerHTML=`<h2>${pend.length?`Importar ${pend.length} ${pend.length>1?'facturas':'factura'}`:'No hay facturas nuevas'}</h2>${pend.length?'<p class="nota">El XML no indica si la factura fue cancelada o ya está pagada: revísalo antes de importar.</p>':''}${gr('cxp')}${gr('cxc')}${mal.length?`<details><summary>${mal.length} archivos omitidos</summary>${mal.map(m=>`<p class="nota" style="overflow-wrap:anywhere">${esc(m[0])}: ${esc(m[1])}</p>`).join('')}</details>`:''}<p class="err" role="alert"></p><div class="pie"><button data-a="cierra">${pend.length?'Cancelar':'Cerrar'}</button>${pend.length?'<button class="or" data-a="importa">Importar</button>':''}</div>`;
+  if(!$('dlg').open)$('dlg').showModal();
+}
+async function importa(b){b.disabled=true;const l=[...pend],n=l.length;let k=0;const err=b.closest('dialog').querySelector('.err');
+  try{while(l.length){await Promise.all(l.slice(0,4).map(f=>pon('facturas',f.id,f)));k+=Math.min(4,l.length);l.splice(0,4);b.textContent=`${k} de ${n}`}cierra();toast(`${n} facturas importadas`)}
+  catch(e){pend=l;err.textContent=`Se guardaron ${k} de ${n}. ${msgE(e)}`;b.disabled=false;b.textContent='Reintentar'}}
+async function baja(n,data){try{await dls.save({filename:n,data})}catch{toast('No se descargó el archivo.')}}
+const nomT=id=>cu(id)?.nombre||'';
+const ACC={
+ form:b=>abre(b.dataset.f,b.dataset.id),cierra,det:b=>detalle(b.dataset.id),importa,
+ cta:b=>{cta=b.dataset.id;tope=100;pinta()},mas:()=>{tope+=200;pinta()},
+ async conc(b){const c=cta;try{await espera(db.doc('movs/'+b.dataset.id).update({conc:{[c]:b.checked}}))}catch(e){b.checked=!b.checked;toast(msgE(e))}},
+ async rep(b){try{await espera(db.doc('movs/'+b.dataset.id).update({rep:b.checked}))}catch(e){b.checked=!b.checked;toast(msgE(e))}},
+ async borra(b){const {c,id}=b.dataset,o=D[c].find(x=>x.id===id);if(!o)return;b.disabled=true;try{await espera(db.doc(c+'/'+id).delete());if(c!=='movs')cierra();toast('Eliminado',async()=>{try{await pon(c,id,o);toast('Recuperado')}catch(e){toast(msgE(e))}})}catch(e){b.disabled=false;toast(msgE(e))}},
+ csvf(){const l=filtradas();baja(`${tipoV()==='cxp'?'por-pagar':'por-cobrar'}-${T.hoy()}.csv`,T.csv([['Folio','Nombre','RFC','Fecha','Vence','Programada','Moneda','Total','Saldo','Método','Estado','Concepto','UUID'],...l.map(f=>[f.folio,f.tercero,f.rfc,f.fecha,f.vence,f.programada,f.moneda,f.total,f.saldo,f.metodo,f.estado,f.concepto,f.uuid])]))},
+ csvm(){baja(`movimientos-${T.hoy()}.csv`,T.csv([['Fecha','Tipo','Cuenta','Moneda','Importe','Cuenta destino','Importe destino','Folio','Nombre','Abono a factura','Categoría','Concepto','Referencia'],...[...D.movs].sort((a,b)=>a.fecha<b.fecha?-1:1).map(m=>{const f=fa(m.factura);return [m.fecha,QUE[m.tipo],nomT(m.cuenta),cu(m.cuenta)?.moneda,m.monto,nomT(m.destino),m.montoDestino,f?.folio,f?.tercero,m.aplicado,m.categoria,m.concepto,m.ref]})]))},
+ json(){baja(`tesoreria-${T.hoy()}.json`,JSON.stringify({config:cfg,...D}))}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)ACC[b.dataset.a](b)});
+document.addEventListener('change',e=>{const b=e.target;if(b.matches('input[data-a]'))ACC[b.dataset.a](b);if(b.id==='xml'&&b.files.length){leeXML([...b.files]);b.value=''}});
+for(const i of ['mes','buscar','festado','desde','hasta'])$(i).addEventListener('input',()=>{tope=100;pinta();foto()});
+let vAnt=vista();addEventListener('hashchange',()=>{if(vista()!==vAnt){vAnt=vista();tope=100;scrollTo(0,0)}pinta()});
+
+// Si la página se actualiza mientras capturas, se recupera el formulario.
+const FI=['buscar','festado','desde','hasta'];
+function foto(){window.claude?.hot?.snapshot?.(()=>{const fr=$('frm');return {fil:FI.map(i=>$(i).value),form:abierto?.nom&&fr?{nom:abierto.nom,id:abierto.id,ctx:abierto.ctx,vals:Object.fromEntries([...fr.elements].filter(x=>x.name).map(x=>[x.name,x.value]))}:null}})}
+let rec=null;
+function arranca(d){d?.fil?.forEach((v,i)=>$(FI[i]).value=v);rec=d?.form||null;recupera();pinta()}
+function recupera(){if(rec&&todo()){const r=rec;rec=null;abre(r.nom,r.id,r.ctx,r.vals)}}
+if(window.claude?.hot?.ready)claude.hot.ready(arranca);else arranca(window.claude?.hot?.data);
+
+(async()=>{
+  const lento=setTimeout(()=>{if(!todo()){fallo='Los datos tardan más de lo normal. Se mostrarán en cuanto haya conexión.';pinta()}},10000);
+  db=await window.claude?.use?.('db')||null;
+  if(!db){clearTimeout(lento);fallo='No se pudo abrir la base de datos. Entra a esta página con tu sesión de Claude iniciada.';return pinta()}
+  const err=()=>{fallo='Se perdió la conexión con los datos. Vuelve a abrir la página antes de capturar.';pinta()};
+  const llego=(k,s)=>{cache[k]=s.metadata.fromCache;if(!s.metadata.fromCache||!(s.empty??!s.exists))listo[k]=1;if(todo()){clearTimeout(lento);if(/tardan/.test(fallo))fallo=''}pinta();recupera()};
+  db.doc('config/main').onSnapshot(s=>{cfg={...CFG,...(s.data()||{})};llego('config',s)},err);
+  for(const k of Object.keys(D))db.collection(k).onSnapshot(s=>{D[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(k==='cuentas')D[k].sort((a,b)=>(a.orden||0)-(b.orden||0));llego(k,s)},err);
+  dls=await claude.use('downloads');if(dls)for(const e of document.querySelectorAll('.dl'))e.hidden=false;
+})();
+}
+</script></body></html>

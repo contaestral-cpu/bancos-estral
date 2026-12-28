@@ -1,0 +1,10 @@
+const T=require('../logica.js'),a=require('assert');
+const f=(o)=>({id:'x',tipo:'cxp',folio:'1',tercero:'P',moneda:'MXN',total:100,previo:0,vence:'2027-01-10',programada:'',...o});
+a.equal(T.masMeses('2027-01-31',1),'2027-02-28');a.equal(T.lunes('2027-01-01'),'2026-12-28');
+let F=T.facturas([f({previo:30}),f({id:'y',tipo:'cxc',total:50}),f({id:'z',tipo:'cxc',total:70,vence:'2027-01-20'}),f({id:'u',moneda:'USD',vence:'2027-01-20'}),f({id:'l',total:9,vence:'2028-01-01'})],[{tipo:'nota',factura:'x',aplicado:20,monto:0,cuenta:''}],'2027-01-15');
+a.equal(F[0].saldo,50);a.equal(F[0].estado,'vencida');a.equal(F[0].atraso,5);
+let r=T.flujo(1000,F,0,'2027-01-15');a.equal(r.sem.length,13);a.equal(r.sem[0].sale,50);a.equal(r.sem[1].entra,70);a.equal(r.sem[12].saldo,1020);a.equal(r.fuera.cobroVencido.length,1);a.equal(r.fuera.sinTC.length,1);a.equal(r.fuera.despues,1);
+a.equal(T.sumar([[.1,'MXN'],[.2,'MXN'],[5,'USD']],0).total,.3);a.equal(T.sumar([[1,'USD']],0).faltaTC,true);
+let P=T.proyecto({id:'p',moneda:'MXN',valor:1000},T.facturas([f({id:'a',tipo:'cxc',proyecto:'p',total:100}),f({id:'b',tipo:'cxc',proyecto:'p',total:1000})],[{tipo:'cobro',factura:'a',aplicado:100},{tipo:'nota',factura:'b',aplicado:100}],'2027-01-01'));
+a.deepEqual(P,{facturado:1000,porCobrar:900,cobrado:100,porFacturar:0,otras:0});
+a.ok(T.csv([['=1+1',-5]]).includes("'=1+1,-5"));console.log('calculos ok');
