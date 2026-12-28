@@ -49,6 +49,7 @@ dialog h2{font-size:26px;margin-bottom:16px}.g{display:grid;grid-template-column
 #toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:8px;z-index:9;display:flex;gap:14px;align-items:center}#toast button{color:inherit;border:0;text-decoration:underline}
 summary{cursor:pointer;padding:10px 0}details{border-bottom:1px solid var(--line)}
 .sem{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:10px}.sem span{text-align:right}
+.lee [data-a=form]:not([data-f=proyecto][data-id]),.lee [data-a=borra],.lee label.btn{display:none}.lee [data-f=proyecto][data-id]{pointer-events:none;text-decoration:none;color:inherit}.lee input[type=checkbox]{pointer-events:none}
 @media(max-width:760px){.hero .w,.cols{grid-template-columns:minmax(0,1fr)}.barra input{width:100%}}
 @media(max-width:600px){.g{grid-template-columns:minmax(0,1fr)}.sem{grid-template-columns:1fr 1fr}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:14px}.stack td:empty{display:none}}
 </style>
@@ -87,7 +88,7 @@ const CATS={ingreso:['Intereses','Préstamo recibido','Aportación de socios','D
 const TIPOS={banco:'Banco',inversion:'Inversión',caja:'Caja',tarjeta:'Tarjeta de crédito'};
 const CFG={inicio:'2027-01-01',tc:0,rfc:'',diasProv:30,diasCli:30};
 const D={cuentas:[],facturas:[],movs:[],proyectos:[]}, listo={}, cache={};
-let cfg={...CFG}, db=null, dls=null, fallo='', F=[], cta='', tope=100, abierto=null, pend=[], hoy=T.hoy();
+let lee=false, cfg={...CFG}, db=null, dls=null, fallo='', F=[], cta='', tope=100, abierto=null, pend=[], hoy=T.hoy();
 const vista=()=>VISTAS.some(v=>v[0]===location.hash.slice(1))?location.hash.slice(1):'resumen';
 const tipoV=()=>vista()==='cobrar'?'cxc':'cxp';
 const cu=id=>D.cuentas.find(c=>c.id===id), fa=id=>F.find(f=>f.id===id), todo=()=>['config',...Object.keys(D)].every(k=>listo[k]);
@@ -281,8 +282,8 @@ const ACC={
  csvm(){baja(`movimientos-${T.hoy()}.csv`,T.csv([['Fecha','Tipo','Cuenta','Moneda','Importe','Cuenta destino','Importe destino','Folio','Nombre','Abono a factura','Categoría','Concepto','Referencia'],...[...D.movs].sort((a,b)=>a.fecha<b.fecha?-1:1).map(m=>{const f=fa(m.factura);return [m.fecha,QUE[m.tipo],nomT(m.cuenta),cu(m.cuenta)?.moneda,m.monto,nomT(m.destino),m.montoDestino,f?.folio,f?.tercero,m.aplicado,m.categoria,m.concepto,m.ref]})]))},
  json(){baja(`tesoreria-${T.hoy()}.json`,JSON.stringify({config:cfg,...D}))}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)ACC[b.dataset.a](b)});
-document.addEventListener('change',e=>{const b=e.target;if(b.matches('input[data-a]'))ACC[b.dataset.a](b);if(b.id==='xml'&&b.files.length){leeXML([...b.files]);b.value=''}});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!(lee&&['form','borra','importa'].includes(b.dataset.a)))ACC[b.dataset.a](b)});
+document.addEventListener('change',e=>{const b=e.target;if(b.matches('input[data-a]')&&lee)b.checked=!b.checked;else if(b.matches('input[data-a]'))ACC[b.dataset.a](b);if(b.id==='xml'&&b.files.length){leeXML([...b.files]);b.value=''}});
 for(const i of ['mes','buscar','festado','desde','hasta'])$(i).addEventListener('input',()=>{tope=100;pinta();foto()});
 let vAnt=vista();addEventListener('hashchange',()=>{if(vista()!==vAnt){vAnt=vista();tope=100;scrollTo(0,0)}pinta()});
 
@@ -302,6 +303,7 @@ if(window.claude?.hot?.ready)claude.hot.ready(arranca);else arranca(window.claud
   const llego=(k,s)=>{cache[k]=s.metadata.fromCache;if(!s.metadata.fromCache||!(s.empty??!s.exists))listo[k]=1;if(todo()){clearTimeout(lento);if(/tardan/.test(fallo))fallo=''}pinta();recupera()};
   db.doc('config/main').onSnapshot(s=>{cfg={...CFG,...(s.data()||{})};llego('config',s)},err);
   for(const k of Object.keys(D))db.collection(k).onSnapshot(s=>{D[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(k==='cuentas')D[k].sort((a,b)=>(a.orden||0)-(b.orden||0));llego(k,s)},err);
+  claude.use('user').then(async u=>{if(u&&await u.can('data.write')===false){lee=true;document.body.classList.add('lee');if(abierto?.nom)cierra()}}).catch(()=>{});
   dls=await claude.use('downloads');if(dls)for(const e of document.querySelectorAll('.dl'))e.hidden=false;
 })();
 }
